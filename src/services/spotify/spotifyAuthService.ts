@@ -1,4 +1,7 @@
 import { spotifyConfig } from "../../config/spotifyConfig";
+import { saveSession } from "./spotifySessionStore";
+import type { SpotifySession } from "./spotifySessionStore";
+import type { SpotifyTokenResponse } from "../../types/spotify";
 
 function base64UrlEncode(bytes: Uint8Array): string {
     return btoa(String.fromCharCode(...bytes))
@@ -50,4 +53,62 @@ export async function login(): Promise<void> {
     window.location.assign(
         `${spotifyConfig.authorizationUrl}?${params}`
     );
+}
+
+export async function exchangeCode(): Promise<SpotifySession> {
+    const params = new URLSearchParams(window.location.search);
+
+    const code = params.get("code");
+    const state = params.get("state");
+
+    const expectedState = sessionStorage.getItem(
+        "spotify_auth_state"
+    );
+
+    const verifier = sessionStorage.getItem(
+        "spotify_code_verifier"
+    );
+
+    sessionStorage.removeItem("spotify_code_verifier");
+    sessionStorage.removeItem("spotify_auth_state");
+
+    window.history.replaceState({}, "", "/");
+
+    if (!expectedState || state !== expectedState) {
+        throw new Error("Invalid authorization state");
+    }
+
+    if (!code || !verifier) {
+        throw new Error("Missing authorization code or verifier");
+    }
+
+    const response = await fetch(spotifyConfig.tokenUrl, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+            client_id: spotifyConfig.clientId,
+            grant_type: "authorization_code",
+            code: code,
+            redirect_uri: spotifyConfig.redirectUri,
+            code_verifier: verifier,
+        }),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Token exchange failed: ${response.status}`);
+    }
+
+    const data: SpotifyTokenResponse = await response.json();
+
+    const session: SpotifySession = {
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+        expirationDate: Date.now() + data.expires_in * 1000,
+    };
+
+    saveSession(session);
+
+    return session;
 }

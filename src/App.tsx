@@ -1,21 +1,91 @@
-import { login } from "./services/spotify/spotifyAuthService";
+import { useState } from "react";
+import {
+    login,
+    exchangeCode,
+} from "./services/spotify/spotifyAuthService";
+import {
+    getSession,
+    clearSession,
+} from "./services/spotify/spotifySessionStore";
 
 function App() {
+    const [session, setSession] = useState(getSession);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
-    const error = params.get("error");
+
+    async function handleExchangeCode() {
+        setIsLoading(true);
+        setError(null);
+
+        try {
+            const newSession = await exchangeCode();
+            setSession(newSession);
+        } catch (error) {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Unknown error"
+            );
+        } finally {
+            setIsLoading(false);
+        }
+    }
+
+    function handleLogout() {
+        clearSession();
+        setSession(null);
+    }
 
     return (
         <main>
             <h1>SpotifyStats – Debug</h1>
 
-            <button onClick={() => login().catch(console.error)}>
-                Login with Spotify
-            </button>
+            <p>Session: {session ? "Available" : "None"}</p>
 
             <p>
                 Authorization code: {code ? "Received" : "None"}
             </p>
+
+            <p>
+                Access token: {session ? "Available" : "None"}
+            </p>
+
+            <p>
+                Refresh token: {session ? "Available" : "None"}
+            </p>
+
+            <p>
+                Expiration: {
+                    session
+                        ? new Date(session.expirationDate)
+                            .toLocaleTimeString()
+                        : "-"
+                }
+            </p>
+
+            {!session && !code && (
+                <button onClick={() => login().catch(console.error)}>
+                    Login with Spotify
+                </button>
+            )}
+
+            {code && (
+                <button
+                    onClick={handleExchangeCode}
+                    disabled={isLoading}
+                >
+                    {isLoading ? "Loading..." : "Exchange code"}
+                </button>
+            )}
+
+            {session && (
+                <button onClick={handleLogout}>
+                    Logout
+                </button>
+            )}
 
             {error && <p>Error: {error}</p>}
         </main>
