@@ -7,6 +7,7 @@ import {
     getSession,
     clearSession,
 } from "./services/spotify/spotifySessionStore";
+import { refreshAccessToken } from "./services/spotify/spotifyAuthService";
 
 function App() {
     const [session, setSession] = useState(getSession);
@@ -15,6 +16,25 @@ function App() {
 
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
+
+    async function handleRefresh() {
+        setIsLoading(true);
+        setError(null);
+
+        try {
+            const newSession = await refreshAccessToken();
+            setSession(newSession);
+        } catch (error) {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Unknown error"
+            );
+        } finally {
+            setSession(getSession());
+            setIsLoading(false);
+        }
+    }
 
     async function handleExchangeCode() {
         setIsLoading(true);
@@ -88,6 +108,15 @@ function App() {
             )}
 
             {error && <p>Error: {error}</p>}
+
+            {session && (
+    <button
+        onClick={handleRefresh}
+        disabled={isLoading}
+    >
+        {isLoading ? "Refreshing..." : "Refresh token"}
+    </button>
+)}
         </main>
     );
 }

@@ -1,7 +1,14 @@
 import { spotifyConfig } from "../../config/spotifyConfig";
-import { saveSession } from "./spotifySessionStore";
+import {
+    saveSession,
+    getSession,
+    clearSession,
+} from "./spotifySessionStore";
 import type { SpotifySession } from "./spotifySessionStore";
-import type { SpotifyTokenResponse } from "../../types/spotify";
+import type {
+    SpotifyTokenResponse,
+    SpotifyRefreshResponse,
+} from "../../types/spotify";
 
 function base64UrlEncode(bytes: Uint8Array): string {
     return btoa(String.fromCharCode(...bytes))
@@ -111,4 +118,88 @@ export async function exchangeCode(): Promise<SpotifySession> {
     saveSession(session);
 
     return session;
+}
+
+async function refreshSession(): Promise<SpotifySession> {
+    const session = getSession();
+
+    if (!session) {
+        throw new Error("No active session");
+    }
+
+    const response = await fetch(spotifyConfig.tokenUrl, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+            client_id: spotifyConfig.clientId,
+            grant_type: "refresh_token",
+            refresh_token: session.refreshToken,
+        }),
+    });
+
+    if (getSession()?.accessToken !== session.accessToken) {
+        throw new Error("Session has changed");
+    }
+
+    if (!response.ok) {
+        const error = await response.json().catch(() => null);
+
+        if (error?.error === "invalid_grant") {
+            clearSession();
+        }
+
+        throw new Error(`Token refresh failed: ${response.status}`);
+    }
+
+    const data: SpotifyRefreshResponse = await response.json();
+
+    if (getSession()?.accessToken !== session.accessToken) {
+        throw new Error("Session has changed");
+    }
+
+    const newSession: SpotifySession = {
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token ?? session.refreshToken,
+        expirationDate: Date.now() + data.expires_in * 1000,
+    };
+
+    saveSession(newSession);
+
+    return newSession;
+}
+
+let refreshPromise: Promise<SpotifySession> | null = null;
+
+export function refreshAccessToken(): Promise<SpotifySession> {
+    if (!refreshPromise) {
+        refreshPromise = refreshSession().finally(() => {
+            refreshPromise = null;
+        });
+    }
+
+    return refreshPromise;
+}
+
+const TOKEN_EXPIRATION_BUFFER = 60_000;
+
+export async function getValidAccessToken(): Promise<string> {
+    const session = getSession();
+
+    if (!session) {
+        throw new Error("No active session");
+    }
+
+    const isExpired =
+        Date.now() >=
+        session.expirationDate - TOKEN_EXPIRATION_BUFFER;
+
+    if (!isExpired) {
+        return session.accessToken;
+    }
+
+    const newSession = await refreshAccessToken();
+
+    return newSession.accessToken;
 }
