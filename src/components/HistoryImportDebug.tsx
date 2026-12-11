@@ -6,10 +6,12 @@ import { importHistory } from
 import {
     getHistoryCount,
     clearHistory,
+    getHistory,
 } from "../services/history/historyRepository";
 
 import type {
     HistoryImportResult,
+    ListeningHistoryItem,
 } from "../types/history";
 
 export function HistoryImportDebug() {
@@ -21,6 +23,11 @@ export function HistoryImportDebug() {
 
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    const [history, setHistory] =
+    useState<ListeningHistoryItem[]>([]);
+
+    const [search, setSearch] = useState("");
 
     useEffect(() => {
         getHistoryCount()
@@ -38,6 +45,7 @@ export function HistoryImportDebug() {
 
             setResult(result);
             setCount(result.total);
+            setHistory([]);
         } catch (error) {
             setError(
                 error instanceof Error
@@ -62,11 +70,35 @@ export function HistoryImportDebug() {
 
             setCount(0);
             setResult(null);
+            setHistory([]);
         } catch (error) {
             setError(
                 error instanceof Error
                     ? error.message
                     : "Clear failed"
+            );
+        } finally {
+            setIsLoading(false);
+        }
+    }
+
+    async function handleLoadHistory() {
+        setIsLoading(true);
+        setError(null);
+        setHistory([]);
+
+        try {
+            const items = await getHistory({
+                search,
+                limit: 50,
+            });
+
+            setHistory(items);
+        } catch (error) {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to load history"
             );
         } finally {
             setIsLoading(false);
@@ -119,6 +151,40 @@ export function HistoryImportDebug() {
             >
                 Clear history
             </button>
+
+            <hr />
+
+            <h3>Imported Listening History</h3>
+
+            <input
+                type="search"
+                placeholder="Search artist or track..."
+                aria-label="Search listening history"
+                value={search}
+                disabled={isLoading}
+                onChange={event => setSearch(event.target.value)}
+            />
+
+            <button
+                onClick={handleLoadHistory}
+                disabled={isLoading}
+            >
+                Load history
+            </button>
+
+            <p>Loaded records: {history.length}</p>
+
+            <ul>
+                {history.map(item => (
+                    <li key={item.id}>
+                        {item.trackName} – {item.artistName}
+                        {" | "}
+                        {Math.round(item.msPlayed / 1000)}s
+                        {" | "}
+                        {new Date(item.playedAt).toLocaleString()}
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 }

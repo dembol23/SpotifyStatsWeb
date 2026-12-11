@@ -2,7 +2,7 @@ import { openDB } from "idb";
 import type { DBSchema } from "idb";
 
 import type {
-    ListeningHistoryItem,
+    ListeningHistoryItem, HistoryQuery
 } from "../../types/history";
 
 interface HistoryDatabase extends DBSchema {
@@ -108,4 +108,62 @@ export async function clearHistory(): Promise<void> {
     const db = await getDatabase();
 
     await db.clear("history");
+}
+
+export async function getHistory(
+    query: HistoryQuery = {}
+): Promise<ListeningHistoryItem[]> {
+    const db = await getDatabase();
+
+    const limit = query.limit ?? 100;
+    const search = query.search?.trim().toLowerCase();
+
+    if (!Number.isSafeInteger(limit) || limit <= 0) {
+        throw new Error("Invalid history limit");
+    }
+
+    const from = query.from
+        ? new Date(query.from).toISOString()
+        : undefined;
+
+    const to = query.to
+        ? new Date(query.to).toISOString()
+        : undefined;
+
+    let range: IDBKeyRange | undefined;
+
+    if (from && to) {
+        range = IDBKeyRange.bound(from, to, false, true);
+    } else if (from) {
+        range = IDBKeyRange.lowerBound(from);
+    } else if (to) {
+        range = IDBKeyRange.upperBound(to, true);
+    }
+
+    const tx = db.transaction("history", "readonly");
+    const index = tx.store.index("by-played-at");
+
+    let cursor = await index.openCursor(range, "prev");
+
+    const items: ListeningHistoryItem[] = [];
+
+    while (cursor && items.length < limit) {
+        const item = cursor.value;
+
+        const matchesSearch =
+            !search ||
+            item.trackName.toLowerCase().includes(search) ||
+            item.artistName.toLowerCase().includes(search) ||
+            item.albumName?.toLowerCase().includes(search);
+
+        if (matchesSearch) {
+            items.push(item);
+        }
+
+        cursor = await cursor.continue();
+    }
+
+    await tx.done;
+
+    return items;
 }

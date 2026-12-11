@@ -23,3 +23,10 @@ export interface HistoryImportResult {
     skipped: number;
     total: number;
 }
+
+export interface HistoryQuery {
+    from?: string;
+    to?: string;
+    search?: string;
+    limit?: number;
+}

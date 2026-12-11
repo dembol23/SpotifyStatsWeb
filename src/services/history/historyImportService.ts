@@ -39,7 +39,9 @@ export async function importHistory(
                     ? error.message
                     : "Unknown error";
 
-            throw new Error(`${file.name}: ${message}`);
+            throw new Error(`${file.name}: ${message}`, {
+                cause: error,
+            });
         }
     }
 
