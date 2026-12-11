@@ -1,72 +1,26 @@
-import { useState } from "react";
-import {
-    login,
-    exchangeCode,
-} from "./services/spotify/spotifyAuthService";
-import {
-    getSession,
-    clearSession,
-} from "./services/spotify/spotifySessionStore";
-import { refreshAccessToken } from "./services/spotify/spotifyAuthService";
+import { useSpotifyAuth } from "./hooks/useSpotifyAuth";
 
 function App() {
-    const [session, setSession] = useState(getSession);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("code");
-
-    async function handleRefresh() {
-        setIsLoading(true);
-        setError(null);
-
-        try {
-            const newSession = await refreshAccessToken();
-            setSession(newSession);
-        } catch (error) {
-            setError(
-                error instanceof Error
-                    ? error.message
-                    : "Unknown error"
-            );
-        } finally {
-            setSession(getSession());
-            setIsLoading(false);
-        }
-    }
-
-    async function handleExchangeCode() {
-        setIsLoading(true);
-        setError(null);
-
-        try {
-            const newSession = await exchangeCode();
-            setSession(newSession);
-        } catch (error) {
-            setError(
-                error instanceof Error
-                    ? error.message
-                    : "Unknown error"
-            );
-        } finally {
-            setIsLoading(false);
-        }
-    }
-
-    function handleLogout() {
-        clearSession();
-        setSession(null);
-    }
+    const {
+        session,
+        isAuthenticated,
+        isLoading,
+        error,
+        login,
+        logout,
+        refresh,
+    } = useSpotifyAuth();
 
     return (
         <main>
             <h1>SpotifyStats – Debug</h1>
 
-            <p>Session: {session ? "Available" : "None"}</p>
+            <p>
+                Authenticated: {isAuthenticated ? "Yes" : "No"}
+            </p>
 
             <p>
-                Authorization code: {code ? "Received" : "None"}
+                Loading: {isLoading ? "Yes" : "No"}
             </p>
 
             <p>
@@ -86,37 +40,25 @@ function App() {
                 }
             </p>
 
-            {!session && !code && (
-                <button onClick={() => login().catch(console.error)}>
+            {!isAuthenticated && (
+                <button onClick={login} disabled={isLoading}>
                     Login with Spotify
                 </button>
             )}
 
-            {code && (
-                <button
-                    onClick={handleExchangeCode}
-                    disabled={isLoading}
-                >
-                    {isLoading ? "Loading..." : "Exchange code"}
-                </button>
-            )}
+            {isAuthenticated && (
+                <>
+                    <button onClick={refresh} disabled={isLoading}>
+                        Refresh token
+                    </button>
 
-            {session && (
-                <button onClick={handleLogout}>
-                    Logout
-                </button>
+                    <button onClick={logout} disabled={isLoading}>
+                        Logout
+                    </button>
+                </>
             )}
 
             {error && <p>Error: {error}</p>}
-
-            {session && (
-    <button
-        onClick={handleRefresh}
-        disabled={isLoading}
-    >
-        {isLoading ? "Refreshing..." : "Refresh token"}
-    </button>
-)}
         </main>
     );
 }
