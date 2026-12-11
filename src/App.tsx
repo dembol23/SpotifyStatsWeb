@@ -1,6 +1,7 @@
 import { useSpotifyAuth } from "./hooks/useSpotifyAuth";
 import { RecentlyPlayedDebug } from "./components/RecentlyPlayedDebug";
 import { SpotifyUserDebug } from "./components/SpotifyUserDebug";
+import { HistoryImportDebug } from "./components/HistoryImportDebug";
 
 function App() {
     const {
@@ -65,6 +66,8 @@ function App() {
             {isAuthenticated && <RecentlyPlayedDebug />}
 
             {isAuthenticated && <SpotifyUserDebug />}
+
+            <HistoryImportDebug />
         </main>
     );
 }
