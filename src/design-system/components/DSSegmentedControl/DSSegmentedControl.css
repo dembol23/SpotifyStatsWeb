@@ -1,0 +1,75 @@
+.ds-segmented-control {
+    min-width: 0;
+    padding: 3px;
+    gap: 2px;
+
+    border: 0;
+    border-radius: 12px;
+
+    background: var(--ds-segment-track);
+
+    box-shadow:
+        inset 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.ds-segment {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    min-height: 36px;
+    padding: 6px 12px;
+
+    border: 1px solid transparent;
+    border-radius: 9px;
+
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+
+    color: var(--ds-text-secondary);
+
+    cursor: pointer;
+
+    transition:
+        color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.peer:not(:disabled) + .ds-segment:hover {
+    color: var(--ds-text-primary);
+}
+
+.peer:checked + .ds-segment {
+    color: var(--ds-text-primary);
+    font-weight: 600;
+
+    background: linear-gradient(
+        180deg,
+        var(--ds-segment-selected-top),
+        var(--ds-segment-selected-bottom)
+    );
+
+    border-color: var(--ds-segment-border);
+
+    box-shadow:
+        inset 0 0.5px 1px rgba(255, 255, 255, 0.15),
+        0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.peer:focus-visible + .ds-segment {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 2px;
+}
+
+.peer:disabled + .ds-segment {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ds-segment {
+        transition: none;
+    }
+}

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./design-system/tokens/colors.css";
+@import "./design-system/tokens/typography.css";
 
 @theme inline {
     --color-background: var(--ds-background);
@@ -25,9 +26,13 @@
     --font-sans: -apple-system, BlinkMacSystemFont,
         system-ui, sans-serif;
 
-    --radius-control: 8px;
+    --radius-control: 10px;
     --radius-card: 16px;
     --radius-artwork: 12px;
+
+    --color-control: var(--ds-control);
+    --color-danger: var(--ds-danger);
+    --color-on-danger: var(--ds-on-danger);
 }
 
 @layer base {
