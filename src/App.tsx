@@ -1,100 +1,115 @@
-import { useSpotifyAuth } from "./hooks/useSpotifyAuth";
-import { RecentlyPlayedDebug } from "./components/RecentlyPlayedDebug";
-import { SpotifyUserDebug } from "./components/SpotifyUserDebug";
+import {
+    BrowserRouter,
+    Routes,
+    Route,
+    Navigate,
+} from "react-router";
+
+import { AppLayout } from "./layouts/AppLayout";
+import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { SpotifyCallbackPage } from "./pages/SpotifyCallbackPage";
+
 import { HistoryImportDebug } from "./components/HistoryImportDebug";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
 
+import DebugView from "./DebugView";
+
 function App() {
-    const {
-        session,
-        isAuthenticated,
-        isLoading,
-        error,
-        login,
-        logout,
-        refresh,
-    } = useSpotifyAuth();
-
     return (
-        <main>
-            <h1>SpotifyStats – Debug</h1>
+        <BrowserRouter>
+            <Routes>
+                <Route element={<AppLayout />}>
+                    <Route
+                        index
+                        element={
+                            <PlaceholderPage
+                                title="Overview"
+                                description="Your listening activity at a glance."
+                            />
+                        }
+                    />
 
-            <p>
-                Authenticated: {isAuthenticated ? "Yes" : "No"}
-            </p>
+                    <Route
+                        path="statistics"
+                        element={
+                            <PlaceholderPage
+                                title="Statistics"
+                                description="Explore your listening habits."
+                            />
+                        }
+                    />
 
-            <p>
-                Loading: {isLoading ? "Yes" : "No"}
-            </p>
+                    <Route
+                        path="rankings"
+                        element={
+                            <PlaceholderPage
+                                title="Rankings"
+                                description="Your favorite artists and tracks."
+                            />
+                        }
+                    />
 
-            <p>
-                Access token: {session ? "Available" : "None"}
-            </p>
+                    <Route
+                        path="history"
+                        element={
+                            <PlaceholderPage
+                                title="History"
+                                description="Explore your listening history."
+                            />
+                        }
+                    />
 
-            <p>
-                Refresh token: {session ? "Available" : "None"}
-            </p>
+                    <Route
+                        path="library"
+                        element={
+                            <PlaceholderPage
+                                title="Library"
+                                description="Your personal music archive."
+                            />
+                        }
+                    />
 
-            <p>
-                Expiration: {
-                    session
-                        ? new Date(session.expirationDate)
-                            .toLocaleTimeString()
-                        : "-"
-                }
-            </p>
+                    <Route
+                        path="import-history"
+                        element={<HistoryImportDebug />}
+                    />
 
-            {!isAuthenticated && (
-                <button onClick={login} disabled={isLoading}>
-                    Login with Spotify
-                </button>
-            )}
+                    <Route
+                        path="settings"
+                        element={
+                            <PlaceholderPage
+                                title="Settings"
+                                description="Manage your account and preferences."
+                            />
+                        }
+                    />
+                </Route>
 
-            {isAuthenticated && (
-                <>
-                    <button onClick={refresh} disabled={isLoading}>
-                        Refresh token
-                    </button>
+                <Route
+                    path="/callback"
+                    element={<SpotifyCallbackPage />}
+                />
 
-                    <button onClick={logout} disabled={isLoading}>
-                        Logout
-                    </button>
-                </>
-            )}
+                {import.meta.env.DEV && (
+                    <>
+                        <Route
+                            path="/debug"
+                            element={<DebugView />}
+                        />
 
-            {error && <p>Error: {error}</p>}
+                        <Route
+                            path="/design-system"
+                            element={<DesignSystemShowcase />}
+                        />
+                    </>
+                )}
 
-            {isAuthenticated && <RecentlyPlayedDebug />}
-
-            {isAuthenticated && <SpotifyUserDebug />}
-
-            <HistoryImportDebug />
-            <div className="m-6 rounded-card bg-surface p-6">
-                <h2 className="text-[22px] font-bold">
-                    Design System
-                </h2>
-
-                <p className="mt-2 text-secondary">
-                    SpotifyStats Web
-                </p>
-
-                <button
-                    className="mt-4 rounded-control bg-action px-4 py-2 text-white"
-                    onClick={() => {
-                        const root = document.documentElement;
-
-                        root.dataset.theme =
-                            root.dataset.theme === "dark"
-                                ? "light"
-                                : "dark";
-                    }}
-                >
-                    Toggle appearance
-                </button>
-            </div>
-
-            <DesignSystemShowcase />
-        </main>
+                <Route
+                    path="*"
+                    element={<Navigate to="/" replace />}
+                />
+            </Routes>
+        </BrowserRouter>
     );
 }
 
