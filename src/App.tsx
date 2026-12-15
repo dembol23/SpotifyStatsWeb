@@ -9,6 +9,7 @@ import { AppLayout } from "./layouts/AppLayout";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { SpotifyCallbackPage } from "./pages/SpotifyCallbackPage";
 import { OverviewPage } from "./pages/Overview/OverviewPage";
+import { RankingsPage } from "./pages/Rankings/RankingsPage";
 
 import { HistoryImportDebug } from "./components/HistoryImportDebug";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
@@ -32,15 +33,7 @@ function App() {
                         }
                     />
 
-                    <Route
-                        path="rankings"
-                        element={
-                            <PlaceholderPage
-                                title="Rankings"
-                                description="Your favorite artists and tracks."
-                            />
-                        }
-                    />
+                    <Route path="rankings" element={<RankingsPage />} />
 
                     <Route
                         path="history"

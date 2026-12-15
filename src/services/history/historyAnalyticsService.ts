@@ -4,6 +4,9 @@ import type {
     AnalyticsPeriod,
     HistoryOverview,
     ListeningActivityPoint,
+    RankingType,
+    RankingItem,
+    HistoryRankings,
 } from "../../types/analytics";
 
 import type {
@@ -135,5 +138,98 @@ export async function getHistoryOverview(
         uniqueArtists: uniqueArtists.size,
         activity: activityPoints,
         recentHistory,
+    };
+}
+
+export async function getHistoryRankings(
+    period: AnalyticsPeriod,
+    type: RankingType
+): Promise<HistoryRankings> {
+    const groups = new Map<string, RankingItem>();
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const start = new Date(today);
+    const days = period === "week" ? 7 : 30;
+
+    start.setDate(start.getDate() - days + 1);
+
+    const range = period === "all"
+        ? undefined
+        : {
+            from: start.toISOString(),
+            to: tomorrow.toISOString(),
+        };
+
+    await forEachHistory(item => {
+        if (item.msPlayed <= 0) {
+            return;
+        }
+
+        let id: string;
+        let name: string;
+        let subtitle: string | undefined;
+
+        switch (type) {
+            case "tracks":
+                id = item.spotifyUri ?? JSON.stringify([
+                    item.trackName,
+                    item.artistName,
+                ]);
+
+                name = item.trackName;
+                subtitle = item.artistName;
+                break;
+
+            case "artists":
+                id = item.artistName;
+                name = item.artistName;
+                break;
+
+            case "albums":
+                if (!item.albumName) return;
+
+                id = JSON.stringify([
+                    item.albumName,
+                    item.artistName,
+                ]);
+
+                name = item.albumName;
+                subtitle = item.artistName;
+                break;
+        }
+
+        const existing = groups.get(id);
+
+        if (existing) {
+            existing.playCount++;
+            existing.totalListeningMs += item.msPlayed;
+        } else {
+            groups.set(id, {
+                id,
+                name,
+                subtitle,
+                playCount: 1,
+                totalListeningMs: item.msPlayed,
+            });
+        }
+    }, range);
+
+    const items = Array.from(groups.values());
+
+    return {
+        byPlays: [...items]
+            .sort((a, b) => b.playCount - a.playCount)
+            .slice(0, 50),
+
+        byDuration: [...items]
+            .sort((a, b) =>
+                b.totalListeningMs - a.totalListeningMs
+            )
+            .slice(0, 50),
     };
 }

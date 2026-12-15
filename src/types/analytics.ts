@@ -17,3 +17,20 @@ export interface HistoryOverview {
     activity: ListeningActivityPoint[];
     recentHistory: ListeningHistoryItem[];
 }
+
+export type RankingType = "tracks" | "artists" | "albums";
+
+export type RankingMetric = "plays" | "duration";
+
+export interface RankingItem {
+    id: string;
+    name: string;
+    subtitle?: string;
+    playCount: number;
+    totalListeningMs: number;
+}
+
+export interface HistoryRankings {
+    byPlays: RankingItem[];
+    byDuration: RankingItem[];
+}

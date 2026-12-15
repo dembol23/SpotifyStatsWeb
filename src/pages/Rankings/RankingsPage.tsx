@@ -1,0 +1,296 @@
+import { useEffect, useState } from "react";
+import { Music, UserRound, Disc3 } from "lucide-react";
+
+import {
+    DSCard,
+    DSTypography,
+    DSSegmentedControl,
+} from "../../design-system";
+
+import { getHistoryRankings } from
+    "../../services/history/historyAnalyticsService";
+
+import { formatListeningTime } from
+    "../../utils/formatListeningTime";
+
+import type {
+    AnalyticsPeriod,
+    RankingType,
+    RankingMetric,
+    HistoryRankings,
+} from "../../types/analytics";
+
+const rankingIcons = {
+    tracks: Music,
+    artists: UserRound,
+    albums: Disc3,
+};
+
+export function RankingsPage() {
+    const [type, setType] =
+        useState<RankingType>("artists");
+
+    const [period, setPeriod] =
+        useState<AnalyticsPeriod>("all");
+
+    const [metric, setMetric] =
+        useState<RankingMetric>("duration");
+
+    const [rankings, setRankings] =
+        useState<HistoryRankings | null>(null);
+
+    const [error, setError] =
+        useState<string | null>(null);
+
+    useEffect(() => {
+        let active = true;
+
+        getHistoryRankings(period, type)
+            .then(result => {
+                if (active) {
+                    setRankings(result);
+                }
+            })
+            .catch(error => {
+                if (active) {
+                    setError(
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to load rankings"
+                    );
+                }
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [period, type]);
+
+    function handleTypeChange(value: RankingType) {
+        if (value === type) return;
+
+        setRankings(null);
+        setError(null);
+        setType(value);
+    }
+
+    function handlePeriodChange(value: AnalyticsPeriod) {
+        if (value === period) return;
+
+        setRankings(null);
+        setError(null);
+        setPeriod(value);
+    }
+
+    const items = rankings
+        ? metric === "plays"
+            ? rankings.byPlays
+            : rankings.byDuration
+        : [];
+
+    const topItem = items[0];
+
+    const Icon = rankingIcons[type];
+
+    return (
+        <div className="space-y-6">
+            <DSTypography variant="largeTitle" as="h1">
+                Rankings
+            </DSTypography>
+
+            <div className="flex flex-wrap gap-3">
+                <DSSegmentedControl<RankingType>
+                    options={[
+                        { value: "tracks", label: "Tracks" },
+                        { value: "artists", label: "Artists" },
+                        { value: "albums", label: "Albums" },
+                    ]}
+                    value={type}
+                    onChange={handleTypeChange}
+                    accessibilityLabel="Ranking type"
+                />
+
+                <DSSegmentedControl<AnalyticsPeriod>
+                    options={[
+                        { value: "week", label: "7 days" },
+                        { value: "month", label: "30 days" },
+                        { value: "all", label: "All time" },
+                    ]}
+                    value={period}
+                    onChange={handlePeriodChange}
+                    accessibilityLabel="Ranking period"
+                />
+
+                <DSSegmentedControl<RankingMetric>
+                    options={[
+                        { value: "duration", label: "Time" },
+                        { value: "plays", label: "Plays" },
+                    ]}
+                    value={metric}
+                    onChange={setMetric}
+                    accessibilityLabel="Ranking metric"
+                />
+            </div>
+
+            {error && (
+                <p role="alert" className="text-danger">
+                    {error}
+                </p>
+            )}
+
+            {!rankings && !error && (
+                <DSCard>
+                    <p role="status">Loading rankings...</p>
+                </DSCard>
+            )}
+
+            {rankings && items.length === 0 && (
+                <DSCard padding="lg">
+                    <DSTypography variant="title2" as="h2">
+                        No ranking data
+                    </DSTypography>
+
+                    <DSTypography color="secondary">
+                        Import listening history or select
+                        a different time range.
+                    </DSTypography>
+                </DSCard>
+            )}
+
+            {topItem && (
+                <DSCard padding="lg">
+                    <DSTypography color="secondary">
+                        Most listened
+                    </DSTypography>
+
+                    <DSTypography variant="largeTitle">
+                        {topItem.name}
+                    </DSTypography>
+
+                    {topItem.subtitle && (
+                        <DSTypography color="secondary">
+                            {topItem.subtitle}
+                        </DSTypography>
+                    )}
+
+                    <DSTypography
+                        variant="title"
+                        color="accent"
+                        tabular
+                        className="mt-4"
+                    >
+                        {metric === "duration"
+                            ? formatListeningTime(
+                                topItem.totalListeningMs
+                            )
+                            : `${topItem.playCount} plays`}
+                    </DSTypography>
+                </DSCard>
+            )}
+
+            {items.length > 0 && (
+                <DSCard padding="none">
+                    <ol className="divide-y divide-separator/40">
+                        {items.map((item, index) => {
+                            const value = metric === "plays"
+                                ? item.playCount
+                                : item.totalListeningMs;
+
+                            const max = metric === "plays"
+                                ? items[0].playCount
+                                : items[0].totalListeningMs;
+
+                            return (
+                                <li
+                                    key={item.id}
+                                    className="flex items-center gap-3 p-4"
+                                >
+                                    <DSTypography
+                                        tabular
+                                        color="secondary"
+                                        className="w-6 shrink-0"
+                                    >
+                                        {index + 1}
+                                    </DSTypography>
+
+                                    <div className="flex size-11 shrink-0 items-center justify-center rounded-artwork bg-control">
+                                        <Icon
+                                            size={20}
+                                            aria-hidden="true"
+                                            className="text-secondary"
+                                        />
+                                    </div>
+
+                                    <div className="min-w-0 flex-1">
+                                        <DSTypography
+                                            variant="headline"
+                                            className="truncate"
+                                        >
+                                            {item.name}
+                                        </DSTypography>
+
+                                        {item.subtitle && (
+                                            <DSTypography
+                                                variant="footnote"
+                                                color="secondary"
+                                                className="truncate"
+                                            >
+                                                {item.subtitle}
+                                            </DSTypography>
+                                        )}
+
+                                        <div
+                                            aria-hidden="true"
+                                            className="mt-2 h-1 overflow-hidden rounded-full bg-control"
+                                        >
+                                            <div
+                                                className="h-full rounded-full bg-accent"
+                                                style={{
+                                                    width: `${value / max * 100}%`,
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="shrink-0 text-right">
+                                        <DSTypography
+                                            variant="headline"
+                                            tabular
+                                        >
+                                            {metric === "duration"
+                                                ? formatListeningTime(
+                                                    item.totalListeningMs
+                                                )
+                                                : `${item.playCount} plays`}
+                                        </DSTypography>
+
+                                        <DSTypography
+                                            variant="footnote"
+                                            color="secondary"
+                                            tabular
+                                        >
+                                            {metric === "duration"
+                                                ? `${item.playCount} plays`
+                                                : formatListeningTime(
+                                                    item.totalListeningMs
+                                                )}
+                                        </DSTypography>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ol>
+                </DSCard>
+            )}
+
+            {rankings && (
+                <DSTypography
+                    variant="footnote"
+                    color="secondary"
+                >
+                    Source: Imported listening history
+                </DSTypography>
+            )}
+        </div>
+    );
+}

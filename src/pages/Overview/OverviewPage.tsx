@@ -19,14 +19,8 @@ import type {
     HistoryOverview,
 } from "../../types/analytics";
 
-function formatListeningTime(ms: number): string {
-    const totalMinutes = Math.floor(ms / 60_000);
-
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-
-    return `${hours}h ${minutes}m`;
-}
+import { formatListeningTime } from
+    "../../utils/formatListeningTime";
 
 export function OverviewPage() {
     const [period, setPeriod] =
