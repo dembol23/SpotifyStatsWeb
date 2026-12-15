@@ -167,3 +167,34 @@ export async function getHistory(
 
     return items;
 }
+
+export async function forEachHistory(
+    visitor: (item: ListeningHistoryItem) => void,
+    range?: {
+        from: string;
+        to: string;
+    }
+): Promise<void> {
+    const db = await getDatabase();
+
+    const tx = db.transaction("history", "readonly");
+    const index = tx.store.index("by-played-at");
+
+    const keyRange = range
+        ? IDBKeyRange.bound(
+            range.from,
+            range.to,
+            false,
+            true
+        )
+        : undefined;
+
+    let cursor = await index.openCursor(keyRange, "prev");
+
+    while (cursor) {
+        visitor(cursor.value);
+        cursor = await cursor.continue();
+    }
+
+    await tx.done;
+}

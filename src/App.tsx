@@ -8,6 +8,7 @@ import {
 import { AppLayout } from "./layouts/AppLayout";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { SpotifyCallbackPage } from "./pages/SpotifyCallbackPage";
+import { OverviewPage } from "./pages/Overview/OverviewPage";
 
 import { HistoryImportDebug } from "./components/HistoryImportDebug";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
@@ -19,15 +20,7 @@ function App() {
         <BrowserRouter>
             <Routes>
                 <Route element={<AppLayout />}>
-                    <Route
-                        index
-                        element={
-                            <PlaceholderPage
-                                title="Overview"
-                                description="Your listening activity at a glance."
-                            />
-                        }
-                    />
+                    <Route index element={<OverviewPage />} />
 
                     <Route
                         path="statistics"
