@@ -1,0 +1,35 @@
+.analytics-results {
+    position: relative;
+    min-width: 0;
+}
+
+.analytics-results__status {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    line-height: 1.5rem;
+    color: var(--ds-text-secondary);
+    font-size: .75rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.analytics-results__body[aria-busy="true"] {
+    opacity: .68;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .analytics-results__body[aria-busy="true"] {
+        transition: opacity 140ms ease-out;
+    }
+
+    .analytics-results__status:not(:empty) {
+        animation: analytics-status-in 100ms 120ms both;
+    }
+
+    @keyframes analytics-status-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+}

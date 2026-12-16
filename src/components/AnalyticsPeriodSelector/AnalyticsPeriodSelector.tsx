@@ -68,7 +68,7 @@ export function AnalyticsPeriodSelector({ bounds, range, period, onChange, loadi
 function PeriodSkeleton() {
     return (
         <div aria-hidden="true" className="flex flex-wrap items-center gap-3">
-            <DSSkeleton className="h-20 w-full sm:h-11 sm:w-[30rem]" />
+            <DSSkeleton className="h-20 w-full sm:h-11 sm:w-120" />
             <DSSkeleton className="h-5 w-48" />
         </div>
     );

@@ -1,3 +1,4 @@
+import { AnalyticsResults } from "../../components/AnalyticsResults/AnalyticsResults";
 import { DSStatCard } from "../../design-system/components/DSStatCard/DSStatCard";
 import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
 import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
@@ -18,14 +19,20 @@ import { getHistoryOverview } from
 
 import type {
     AnalyticsPeriod,
+    DateRange,
     HistoryOverview,
 } from "../../types/analytics";
 
 export function OverviewPage() {
     const { bounds, boundsError, period, setPeriod, range } = useAnalyticsPeriod();
 
-    const [overview, setOverview] =
-        useState<HistoryOverview | null>(null);
+    const [snapshot, setSnapshot] = useState<{
+        data: HistoryOverview;
+        range: DateRange | null;
+    } | null>(null);
+
+    const overview = snapshot?.data ?? null;
+    const previousRange = snapshot && snapshot.range !== range ? snapshot.range : null;
 
     const [loadError, setError] =
         useState<string | null>(null);
@@ -40,11 +47,12 @@ export function OverviewPage() {
         getHistoryOverview(range)
             .then(result => {
                 if (active) {
-                    setOverview(result);
+                    setSnapshot({ data: result, range });
                 }
             })
             .catch(error => {
                 if (active) {
+                    setSnapshot(null);
                     setError(
                         error instanceof Error
                             ? error.message
@@ -61,7 +69,6 @@ export function OverviewPage() {
     function handlePeriodChange(value: AnalyticsPeriod) {
         if (value === period) return;
 
-        setOverview(null);
         setError(null);
         setPeriod(value);
     }
@@ -95,43 +102,48 @@ export function OverviewPage() {
                 </p>
             )}
 
-            {overview && overview.totalPlays === 0 && (
-                <DSCard padding="lg">
-                    <DSTypography variant="title2" as="h2">
-                        No listening data
-                    </DSTypography>
+            {!error && (
+                <AnalyticsResults result={overview} previousRange={previousRange}>
+                    {overview && overview.totalPlays === 0 && (
+                        <DSCard padding="lg">
+                            <DSTypography variant="title2" as="h2">
+                                No listening data
+                            </DSTypography>
 
-                    <DSTypography
-                        color="secondary"
-                        className="mt-2"
-                    >
-                        Import your Spotify listening history
-                        or select a different time range.
-                    </DSTypography>
+                            <DSTypography
+                                color="secondary"
+                                className="mt-2"
+                            >
+                                Import your Spotify listening history
+                                or select a different time range.
+                            </DSTypography>
 
-                    <Link
-                        to="/import-history"
-                        className="mt-4 inline-block text-accent underline"
-                    >
-                        Import history
-                    </Link>
-                </DSCard>
+                            <Link
+                                to="/import-history"
+                                className="mt-4 inline-block text-accent underline"
+                            >
+                                Import history
+                            </Link>
+                        </DSCard>
+                    )}
+
+                    {(loading || (overview && overview.totalPlays > 0)) && (
+                        <>
+                            <ListeningSummary overview={overview} loading={loading} />
+                            <div className="grid gap-4 sm:grid-cols-3">
+                                <DSStatCard layout="compact" label="Total plays" icon={Headphones}
+                                    value={overview?.totalPlays} loading={loading} />
+                                <DSStatCard layout="compact" label="Unique tracks" icon={Music}
+                                    value={overview?.uniqueTracks} loading={loading} />
+                                <DSStatCard layout="compact" label="Unique artists" icon={Users}
+                                    value={overview?.uniqueArtists} loading={loading} />
+                            </div>
+                            <RecentActivity items={overview?.recentHistory ?? []} loading={loading} />
+                        </>
+                    )}
+                </AnalyticsResults>
             )}
 
-            {(loading || (overview && overview.totalPlays > 0)) && (
-                <>
-                    <ListeningSummary overview={overview} loading={loading} />
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        <DSStatCard layout="compact" label="Total plays" icon={Headphones}
-                            value={overview?.totalPlays} loading={loading} />
-                        <DSStatCard layout="compact" label="Unique tracks" icon={Music}
-                            value={overview?.uniqueTracks} loading={loading} />
-                        <DSStatCard layout="compact" label="Unique artists" icon={Users}
-                            value={overview?.uniqueArtists} loading={loading} />
-                    </div>
-                    <RecentActivity items={overview?.recentHistory ?? []} loading={loading} />
-                </>
-            )}
         </div>
     );
 }

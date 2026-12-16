@@ -28,7 +28,7 @@ export function DSStatCard({
             <DSTypography variant={featured ? "largeTitle" : "title"} tabular
                 className={compact ? "" : featured ? "mt-2" : "mt-3"}>
                 {loading ? (
-                    <span className="flex h-[1lh] items-center">
+                    <span className="flex h-lh items-center">
                         <DSSkeleton className={featured ? "h-[0.8em] w-40" : "h-[0.8em] w-24"} />
                     </span>
                 ) : typeof value === "number" ? value.toLocaleString() : value ?? "—"}

@@ -15,7 +15,7 @@ export function DistributionChartCard({ title, subtitle, loading, ...chart }: Pr
             <DSTypography variant="title2" as="h2">{title}</DSTypography>
             <DSTypography color="secondary" className="mb-6">
                 {loading ? (
-                    <span className="flex h-[1lh] items-center">
+                    <span className="flex h-lh items-center">
                         <DSSkeleton className="h-4 w-56" />
                     </span>
                 ) : subtitle}
