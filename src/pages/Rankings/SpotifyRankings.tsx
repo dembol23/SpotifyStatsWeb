@@ -1,3 +1,4 @@
+import { RankingList } from "../../components/RankingList/RankingList";
 import { useEffect, useState } from "react";
 import { Music, UserRound, ExternalLink } from "lucide-react";
 
@@ -107,6 +108,7 @@ export function SpotifyRankings() {
         setPeriod(value);
     }
 
+    const loading = items === null && error === null;
     const Icon = type === "artists" ? UserRound : Music;
 
     return (
@@ -140,12 +142,6 @@ export function SpotifyRankings() {
                 </p>
             )}
 
-            {!items && !error && (
-                <DSCard>
-                    <p role="status">Loading Spotify rankings...</p>
-                </DSCard>
-            )}
-
             {items?.length === 0 && (
                 <DSCard>
                     <DSTypography color="secondary">
@@ -154,84 +150,82 @@ export function SpotifyRankings() {
                 </DSCard>
             )}
 
-            {items && items.length > 0 && (
-                <DSCard padding="none">
-                    <ol className="divide-y divide-separator/40">
-                        {items.map((item, index) => (
-                            <li key={item.id}>
-                                <a
-                                    href={item.spotifyUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="
-                                        flex items-center gap-4 p-4
-                                        rounded-control hover:bg-control/40
-                                        focus-visible:outline-2
-                                        focus-visible:outline-accent
-                                    "
-                                    aria-label={`${item.name}${item.subtitle ? `, ${item.subtitle}` : ""} – Open in Spotify`}
+            {(loading || (items && items.length > 0)) && (
+                <RankingList source="spotify" loading={loading} showSubtitle={type === "tracks"}>
+                    {items?.map((item, index) => (
+                        <li key={item.id}>
+                            <a
+                                href={item.spotifyUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="
+                                    flex items-center gap-4 p-4
+                                    rounded-control hover:bg-control/40
+                                    focus-visible:outline-2
+                                    focus-visible:outline-accent
+                                "
+                                aria-label={`${item.name}${item.subtitle ? `, ${item.subtitle}` : ""} – Open in Spotify`}
+                            >
+                                <DSTypography
+                                    tabular
+                                    color="secondary"
+                                    className="w-6 shrink-0"
                                 >
+                                    {index + 1}
+                                </DSTypography>
+
+                                {item.imageUrl ? (
+                                    <img
+                                        src={item.imageUrl}
+                                        alt=""
+                                        loading="lazy"
+                                        className="
+                                            size-14 shrink-0
+                                            rounded-sm md:rounded-control
+                                            object-contain
+                                        "
+                                    />
+                                ) : (
+                                    <div className="
+                                        flex size-14 shrink-0
+                                        items-center justify-center
+                                        rounded-control bg-control
+                                    ">
+                                        <Icon
+                                            size={22}
+                                            aria-hidden="true"
+                                            className="text-secondary"
+                                        />
+                                    </div>
+                                )}
+
+                                <div className="min-w-0 flex-1">
                                     <DSTypography
-                                        tabular
-                                        color="secondary"
-                                        className="w-6 shrink-0"
+                                        variant="headline"
+                                        className="wrap-break-word"
                                     >
-                                        {index + 1}
+                                        {item.name}
                                     </DSTypography>
 
-                                    {item.imageUrl ? (
-                                        <img
-                                            src={item.imageUrl}
-                                            alt=""
-                                            loading="lazy"
-                                            className="
-                                                size-14 shrink-0
-                                                rounded-sm md:rounded-control
-                                                object-contain
-                                            "
-                                        />
-                                    ) : (
-                                        <div className="
-                                            flex size-14 shrink-0
-                                            items-center justify-center
-                                            rounded-control bg-control
-                                        ">
-                                            <Icon
-                                                size={22}
-                                                aria-hidden="true"
-                                                className="text-secondary"
-                                            />
-                                        </div>
-                                    )}
-
-                                    <div className="min-w-0 flex-1">
+                                    {item.subtitle && (
                                         <DSTypography
-                                            variant="headline"
-                                            className="wrap-break-word"
+                                            color="secondary"
+                                            variant="footnote"
                                         >
-                                            {item.name}
+                                            {item.subtitle}
                                         </DSTypography>
+                                    )}
+                                </div>
 
-                                        {item.subtitle && (
-                                            <DSTypography
-                                                color="secondary"
-                                                variant="footnote"
-                                            >
-                                                {item.subtitle}
-                                            </DSTypography>
-                                        )}
-                                    </div>
-
-                                    <ExternalLink
-                                        size={16}
-                                        aria-hidden="true"
-                                        className="shrink-0 text-secondary"
-                                    />
-                                </a>
-                            </li>
-                        ))}
-                    </ol>
-                </DSCard>
+                                <ExternalLink
+                                    size={16}
+                                    aria-hidden="true"
+                                    className="shrink-0 text-secondary"
+                                />
+                            </a>
+                        </li>
+                    ))}
+                </RankingList>
             )}
             {items && items.length > 0 && <SpotifyAttribution />}
         </div>

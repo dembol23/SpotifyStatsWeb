@@ -1,3 +1,5 @@
+import { RankingList } from "../../components/RankingList/RankingList";
+import { RankingLeader } from "../../components/RankingList/RankingLeader";
 import { AnalyticsResults } from "../../components/AnalyticsResults/AnalyticsResults";
 import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
 import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
@@ -55,6 +57,7 @@ function ImportedRankings() {
         useState<string | null>(null);
 
     const error = boundsError ?? loadError;
+    const loading = rankings === null && error === null;
 
     useEffect(() => {
         if (range === undefined) return;
@@ -110,6 +113,7 @@ function ImportedRankings() {
     return (
         <div className="space-y-6">
             <AnalyticsPeriodSelector
+                loading={loading && bounds === undefined}
                 bounds={bounds}
                 period={period}
                 range={range}
@@ -145,13 +149,7 @@ function ImportedRankings() {
                 </p>
             )}
 
-            {!rankings && !error && (
-                <DSCard>
-                    <p role="status">Loading rankings...</p>
-                </DSCard>
-            )}
-
-            {rankings && !error && (
+            {!error && (
                 <AnalyticsResults result={rankings} previousRange={previousRange}>
                     {rankings && items.length === 0 && (
                         <DSCard padding="lg">
@@ -166,130 +164,128 @@ function ImportedRankings() {
                         </DSCard>
                     )}
 
-                    {topItem && (
-                        <DSCard padding="lg">
-                            <DSTypography color="secondary">
-                                Most listened
-                            </DSTypography>
+                    {(loading || topItem) && (
+                        <RankingLeader loading={loading} showSubtitle={type !== "artists"}>
+                            {topItem && (
+                                <>
+                                    <DSTypography variant="largeTitle">
+                                        {topItem.name}
+                                    </DSTypography>
 
-                            <DSTypography variant="largeTitle">
-                                {topItem.name}
-                            </DSTypography>
+                                    {topItem.subtitle && (
+                                        <DSTypography color="secondary">
+                                            {topItem.subtitle}
+                                        </DSTypography>
+                                    )}
 
-                            {topItem.subtitle && (
-                                <DSTypography color="secondary">
-                                    {topItem.subtitle}
-                                </DSTypography>
+                                    <DSTypography
+                                        variant="title"
+                                        color="accent"
+                                        tabular
+                                        className="mt-4"
+                                    >
+                                        {metric === "duration"
+                                            ? formatListeningTime(
+                                                topItem.totalListeningMs
+                                            )
+                                            : `${topItem.playCount} plays`}
+                                    </DSTypography>
+                                </>
                             )}
-
-                            <DSTypography
-                                variant="title"
-                                color="accent"
-                                tabular
-                                className="mt-4"
-                            >
-                                {metric === "duration"
-                                    ? formatListeningTime(
-                                        topItem.totalListeningMs
-                                    )
-                                    : `${topItem.playCount} plays`}
-                            </DSTypography>
-                        </DSCard>
+                        </RankingLeader>
                     )}
 
-                    {items.length > 0 && (
-                        <DSCard padding="none">
-                            <ol className="divide-y divide-separator/40">
-                                {items.map((item, index) => {
-                                    const value = metric === "plays"
-                                        ? item.playCount
-                                        : item.totalListeningMs;
+                    {(loading || items.length > 0) && (
+                        <RankingList source="imported" loading={loading} showSubtitle={type !== "artists"}>
+                            {items.map((item, index) => {
+                                const value = metric === "plays"
+                                    ? item.playCount
+                                    : item.totalListeningMs;
 
-                                    const max = metric === "plays"
-                                        ? items[0].playCount
-                                        : items[0].totalListeningMs;
+                                const max = metric === "plays"
+                                    ? items[0].playCount
+                                    : items[0].totalListeningMs;
 
-                                    return (
-                                        <li
-                                            key={item.id}
-                                            className="flex items-center gap-3 p-4"
+                                return (
+                                    <li
+                                        key={item.id}
+                                        className="flex items-center gap-3 p-4"
+                                    >
+                                        <DSTypography
+                                            tabular
+                                            color="secondary"
+                                            className="w-6 shrink-0"
                                         >
+                                            {index + 1}
+                                        </DSTypography>
+
+                                        <div className="flex size-11 shrink-0 items-center justify-center rounded-artwork bg-control">
+                                            <Icon
+                                                size={20}
+                                                aria-hidden="true"
+                                                className="text-secondary"
+                                            />
+                                        </div>
+
+                                        <div className="min-w-0 flex-1">
                                             <DSTypography
-                                                tabular
-                                                color="secondary"
-                                                className="w-6 shrink-0"
+                                                variant="headline"
+                                                className="truncate"
                                             >
-                                                {index + 1}
+                                                {item.name}
                                             </DSTypography>
 
-                                            <div className="flex size-11 shrink-0 items-center justify-center rounded-artwork bg-control">
-                                                <Icon
-                                                    size={20}
-                                                    aria-hidden="true"
-                                                    className="text-secondary"
-                                                />
-                                            </div>
-
-                                            <div className="min-w-0 flex-1">
-                                                <DSTypography
-                                                    variant="headline"
-                                                    className="truncate"
-                                                >
-                                                    {item.name}
-                                                </DSTypography>
-
-                                                {item.subtitle && (
-                                                    <DSTypography
-                                                        variant="footnote"
-                                                        color="secondary"
-                                                        className="truncate"
-                                                    >
-                                                        {item.subtitle}
-                                                    </DSTypography>
-                                                )}
-
-                                                <div
-                                                    aria-hidden="true"
-                                                    className="mt-2 h-1 overflow-hidden rounded-full bg-control"
-                                                >
-                                                    <div
-                                                        className="h-full rounded-full bg-accent"
-                                                        style={{
-                                                            width: `${value / max * 100}%`,
-                                                        }}
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div className="shrink-0 text-right">
-                                                <DSTypography
-                                                    variant="headline"
-                                                    tabular
-                                                >
-                                                    {metric === "duration"
-                                                        ? formatListeningTime(
-                                                            item.totalListeningMs
-                                                        )
-                                                        : `${item.playCount} plays`}
-                                                </DSTypography>
-
+                                            {item.subtitle && (
                                                 <DSTypography
                                                     variant="footnote"
                                                     color="secondary"
-                                                    tabular
+                                                    className="truncate"
                                                 >
-                                                    {metric === "duration"
-                                                        ? `${item.playCount} plays`
-                                                        : formatListeningTime(
-                                                            item.totalListeningMs
-                                                        )}
+                                                    {item.subtitle}
                                                 </DSTypography>
+                                            )}
+
+                                            <div
+                                                aria-hidden="true"
+                                                className="mt-2 h-1 overflow-hidden rounded-full bg-control"
+                                            >
+                                                <div
+                                                    className="h-full rounded-full bg-accent"
+                                                    style={{
+                                                        width: `${value / max * 100}%`,
+                                                    }}
+                                                />
                                             </div>
-                                        </li>
-                                    );
-                                })}
-                            </ol>
-                        </DSCard>
+                                        </div>
+
+                                        <div className="shrink-0 text-right">
+                                            <DSTypography
+                                                variant="headline"
+                                                tabular
+                                            >
+                                                {metric === "duration"
+                                                    ? formatListeningTime(
+                                                        item.totalListeningMs
+                                                    )
+                                                    : `${item.playCount} plays`}
+                                            </DSTypography>
+
+                                            <DSTypography
+                                                variant="footnote"
+                                                color="secondary"
+                                                tabular
+                                            >
+                                                {metric === "duration"
+                                                    ? `${item.playCount} plays`
+                                                    : formatListeningTime(
+                                                        item.totalListeningMs
+                                                    )}
+                                            </DSTypography>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </RankingList>
                     )}
 
                     {rankings && (
