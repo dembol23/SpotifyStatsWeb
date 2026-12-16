@@ -1,3 +1,4 @@
+import { DSSegmentedControl } from "../../design-system";
 import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 import { useState } from "react";
 import { Calendar } from "lucide-react";
@@ -5,10 +6,16 @@ import { DSDateRangePicker } from "../../design-system/components/DSDateRangePic
 import type { AnalyticsPeriod, DateRange } from "../../types/analytics";
 import { formatDateRange } from "../../utils/formatDateRange";
 
-const options = [
-    ["week", "7 days"], ["month", "30 days"], ["halfYear", "6 months"],
-    ["year", "1 year"], ["all", "All time"], ["custom", "Custom"],
-] as const;
+type PeriodOption = Extract<AnalyticsPeriod, string> | "custom";
+
+const options: { value: PeriodOption; label: string }[] = [
+    { value: "week", label: "7 days" },
+    { value: "month", label: "30 days" },
+    { value: "halfYear", label: "6 months" },
+    { value: "year", label: "1 year" },
+    { value: "all", label: "All time" },
+    { value: "custom", label: "Custom" },
+];
 
 interface Props {
     loading?: boolean;
@@ -24,34 +31,32 @@ export function AnalyticsPeriodSelector({ bounds, range, period, onChange, loadi
     if (!bounds || !range) return null;
     const selected = typeof period === "string" ? period : "custom";
 
+    function selectPeriod(value: PeriodOption) {
+        setEditing(value === "custom");
+        if (value !== "custom" && value !== selected) onChange(value);
+    }
+
     return (
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-                <div role="group" aria-label="Listening period"
-                    className="inline-flex flex-wrap gap-1 rounded-xl p-1"
-                    style={{ background: "var(--ds-control)" }}>
-                    {options.map(([key, label]) => (
-                        <button key={key} type="button" aria-pressed={selected === key}
-                            aria-expanded={key === "custom" ? editing : undefined}
-                            className="cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap text-secondary hover:text-primary aria-pressed:text-primary"
-                            style={selected === key ? {
-                                background: "color-mix(in srgb, var(--ds-text-primary) 12%, transparent)",
-                            } : undefined}
-                            onClick={() => {
-                                if (key === "custom") setEditing(!editing);
-                                else {
-                                    setEditing(false);
-                                    onChange(key);
-                                }
-                            }}>
-                            {label}
-                        </button>
-                    ))}
+                <div className="min-w-0 max-w-full overflow-x-auto">
+                    <div className="flex w-max p-1">
+                        <DSSegmentedControl<PeriodOption>
+                            options={options}
+                            value={editing ? "custom" : selected}
+                            onChange={selectPeriod}
+                            accessibilityLabel="Listening period"
+                        />
+                    </div>
                 </div>
-                <span className="flex items-center gap-2 text-sm text-secondary" aria-live="polite">
+                <button type="button" aria-expanded={editing}
+                    className="flex items-center gap-2 rounded-control text-sm text-secondary hover:text-primary"
+                    onClick={() => setEditing(open => !open)}>
                     <Calendar size={16} aria-hidden="true" />
-                    {formatDateRange(range.from, range.to)}
-                </span>
+                    <span className="sr-only">Edit date range </span>
+                    <span aria-live="polite">{formatDateRange(range.from, range.to)}</span>
+                    {selected === "custom" && !editing && <span className="underline">Edit</span>}
+                </button>
             </div>
             {editing && (
                 <DSDateRangePicker bounds={bounds} value={range}
@@ -68,7 +73,7 @@ export function AnalyticsPeriodSelector({ bounds, range, period, onChange, loadi
 function PeriodSkeleton() {
     return (
         <div aria-hidden="true" className="flex flex-wrap items-center gap-3">
-            <DSSkeleton className="h-20 w-full sm:h-11 sm:w-120" />
+            <DSSkeleton className="h-12 w-full sm:w-[34rem]" />
             <DSSkeleton className="h-5 w-48" />
         </div>
     );
