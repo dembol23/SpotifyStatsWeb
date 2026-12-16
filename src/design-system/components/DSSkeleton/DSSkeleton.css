@@ -1,0 +1,17 @@
+.ds-skeleton {
+    display: block;
+    max-width: 100%;
+    border-radius: .5rem;
+    background: var(--ds-control);
+    background: color-mix(in srgb, var(--ds-text-primary) 12%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ds-skeleton {
+        animation: ds-skeleton-pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes ds-skeleton-pulse {
+        50% { opacity: .48; }
+    }
+}
