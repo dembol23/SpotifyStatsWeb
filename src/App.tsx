@@ -1,3 +1,4 @@
+import { HistoryPage } from "./pages/History/HistoryPage";
 import {
     BrowserRouter,
     Routes,
@@ -28,15 +29,7 @@ function App() {
 
                     <Route path="rankings" element={<RankingsPage />} />
 
-                    <Route
-                        path="history"
-                        element={
-                            <PlaceholderPage
-                                title="History"
-                                description="Explore your listening history."
-                            />
-                        }
-                    />
+                    <Route path="history" element={<HistoryPage />} />
 
                     <Route
                         path="library"

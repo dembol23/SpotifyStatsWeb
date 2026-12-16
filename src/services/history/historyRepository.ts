@@ -1,5 +1,5 @@
 import type { DateRange } from "../../types/analytics";
-import { localDay } from "../../utils/analyticsRange";
+import { localDay, toIndexRange } from "../../utils/analyticsRange";
 import { openDB } from "idb";
 import type { DBSchema } from "idb";
 
@@ -216,4 +216,72 @@ export async function getHistoryBounds(): Promise<DateRange | null> {
 
     const [from, to] = await Promise.all([readDay("next"), readDay("prev"), tx.done]);
     return from && to ? { from, to } : null;
+}
+
+export interface HistoryDay {
+    date: string;
+    totalMs: number;
+    items: ListeningHistoryItem[];
+}
+
+export interface HistoryPageResult {
+    days: HistoryDay[];
+    before: string | null;
+}
+
+// Continue at the exclusive local midnight of the oldest completed day.
+// A page can exceed the target size so every visible daily total is final.
+export async function readHistoryPage(
+    range: DateRange,
+    search: string,
+    before: string | null,
+    signal: AbortSignal
+): Promise<HistoryPageResult> {
+    const { from, to } = toIndexRange(range);
+    const upper = before && before < to ? before : to;
+    if (upper <= from) return { days: [], before: null };
+
+    const query = search.trim().toLowerCase();
+    const db = await getDatabase();
+    try {
+        signal.throwIfAborted();
+        const tx = db.transaction("history", "readonly");
+        const index = tx.store.index("by-played-at");
+        const days: HistoryDay[] = [];
+        let count = 0;
+        let next: string | null = null;
+
+        async function scan() {
+            const keys = IDBKeyRange.bound(from, upper, false, true);
+            let cursor = await index.openCursor(keys, "prev");
+            while (cursor && !signal.aborted) {
+                const item = cursor.value;
+                if (item.msPlayed > 0 && (!query ||
+                    item.trackName.toLowerCase().includes(query) ||
+                    item.artistName.toLowerCase().includes(query) ||
+                    item.albumName?.toLowerCase().includes(query))) {
+                    const date = localDay(new Date(item.playedAt));
+                    let day: HistoryDay | undefined = days.at(-1);
+                    if (!day || day.date !== date) {
+                        if (day && count >= 60) {
+                            next = toIndexRange({ from: day.date, to: day.date }).from;
+                            break;
+                        }
+                        day = { date, totalMs: 0, items: [] };
+                        days.push(day);
+                    }
+                    day.items.push(item);
+                    day.totalMs += item.msPlayed;
+                    count++;
+                }
+                cursor = await cursor.continue();
+            }
+        }
+
+        await Promise.all([scan(), tx.done]);
+        signal.throwIfAborted();
+        return { days, before: next };
+    } finally {
+        db.close();
+    }
 }

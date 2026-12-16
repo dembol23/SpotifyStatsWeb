@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 import { useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -47,6 +48,7 @@ function LoadedCalendar({ activity }: { activity: Activity }) {
 }
 
 function YearGrid({ activity, year }: { activity: Activity; year: number }) {
+    const navigate = useNavigate();
     const { days, bestIndex, activeDays, longest, weeks } = useMemo(
         () => buildCalendar(year, activity), [year, activity]
     );
@@ -84,13 +86,16 @@ function YearGrid({ activity, year }: { activity: Activity; year: number }) {
                         <button key={day.key} type="button" className="ac-day"
                             data-day={index} data-level={level(day.ms)}
                             style={{ gridRow: day.weekday + 2, gridColumn: day.week + 2 }}
-                            aria-label={day.label + " · " + duration(day.ms)}
+                            aria-label={day.label + " · " + duration(day.ms) + (day.ms > 0 ? " · View history" : "")}
                             title={day.label + " · " + duration(day.ms)}
                             aria-pressed={selected === index}
                             tabIndex={selected === index ? 0 : -1}
                             onKeyDown={event => move(event, index)}
                             onFocus={() => { setHovered(null); setSelected(index); }}
-                            onClick={() => setSelected(index)}
+                            onClick={() => {
+                                setSelected(index);
+                                if (day.ms > 0) navigate("/history?day=" + day.key);
+                            }}
                             onMouseEnter={() => setHovered(index)}
                             onMouseLeave={() => setHovered(null)}
                         />
