@@ -38,7 +38,7 @@ export function DSSegmentedControl<T extends string>({
             disabled={disabled}
             className={`
                 ds-segmented-control
-                ${fullWidth ? "flex w-full" : "inline-flex"}
+                ${fullWidth ? "grid w-full" : "inline-grid"}
                 ${className}
             `}
         >
@@ -49,7 +49,7 @@ export function DSSegmentedControl<T extends string>({
             {options.map(option => (
                 <label
                     key={option.value}
-                    className="relative min-w-0 flex-1"
+                    className="relative"
                 >
                     <input
                         type="radio"

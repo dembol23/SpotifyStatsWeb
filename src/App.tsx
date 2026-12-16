@@ -10,6 +10,7 @@ import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { SpotifyCallbackPage } from "./pages/SpotifyCallbackPage";
 import { OverviewPage } from "./pages/Overview/OverviewPage";
 import { RankingsPage } from "./pages/Rankings/RankingsPage";
+import { StatisticsPage } from "./pages/Statistics/StatisticsPage";
 
 import { HistoryImportDebug } from "./components/HistoryImportDebug";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
@@ -23,15 +24,7 @@ function App() {
                 <Route element={<AppLayout />}>
                     <Route index element={<OverviewPage />} />
 
-                    <Route
-                        path="statistics"
-                        element={
-                            <PlaceholderPage
-                                title="Statistics"
-                                description="Explore your listening habits."
-                            />
-                        }
-                    />
+                    <Route path="statistics" element={<StatisticsPage />} />
 
                     <Route path="rankings" element={<RankingsPage />} />
 
