@@ -1,0 +1,21 @@
+.spotify-attribution {
+    display: inline-flex;
+    padding: 8px;
+}
+
+.spotify-attribution img {
+    width: 96px;
+    height: auto;
+}
+
+.spotify-logo-dark {
+    display: none;
+}
+
+:root[data-theme="dark"] .spotify-logo-dark {
+    display: block;
+}
+
+:root[data-theme="dark"] .spotify-logo-light {
+    display: none;
+}

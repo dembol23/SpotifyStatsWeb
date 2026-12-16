@@ -5,6 +5,7 @@ import {
     DSCard,
     DSTypography,
     DSSegmentedControl,
+    DSButton,
 } from "../../design-system";
 
 import { getHistoryRankings } from
@@ -20,13 +21,16 @@ import type {
     HistoryRankings,
 } from "../../types/analytics";
 
+import { SpotifyRankings } from "./SpotifyRankings";
+import { useSpotifyAuth } from "../../hooks/useSpotifyAuth";
+
 const rankingIcons = {
     tracks: Music,
     artists: UserRound,
     albums: Disc3,
 };
 
-export function RankingsPage() {
+function ImportedRankings() {
     const [type, setType] =
         useState<RankingType>("artists");
 
@@ -94,10 +98,6 @@ export function RankingsPage() {
 
     return (
         <div className="space-y-6">
-            <DSTypography variant="largeTitle" as="h1">
-                Rankings
-            </DSTypography>
-
             <div className="flex flex-wrap gap-3">
                 <DSSegmentedControl<RankingType>
                     options={[
@@ -290,6 +290,71 @@ export function RankingsPage() {
                 >
                     Source: Imported listening history
                 </DSTypography>
+            )}
+        </div>
+    );
+}
+
+type RankingSource = "imported" | "spotify";
+
+export function RankingsPage() {
+    const [source, setSource] =
+        useState<RankingSource>("imported");
+
+    const {
+        isAuthenticated,
+        isLoading,
+        login,
+    } = useSpotifyAuth();
+
+    return (
+        <div className="space-y-6">
+            <DSTypography variant="largeTitle" as="h1">
+                Rankings
+            </DSTypography>
+
+            <DSSegmentedControl<RankingSource>
+                options={[
+                    {
+                        value: "imported",
+                        label: "Imported History",
+                    },
+                    {
+                        value: "spotify",
+                        label: "Spotify",
+                    },
+                ]}
+                value={source}
+                onChange={setSource}
+                accessibilityLabel="Ranking data source"
+            />
+
+            {source === "imported" ? (
+                <ImportedRankings />
+            ) : isAuthenticated ? (
+                <SpotifyRankings />
+            ) : (
+                <DSCard padding="lg">
+                    <DSTypography variant="title2" as="h2">
+                        Connect Spotify
+                    </DSTypography>
+
+                    <DSTypography
+                        color="secondary"
+                        className="mt-2"
+                    >
+                        Connect your account to explore
+                        your Spotify rankings.
+                    </DSTypography>
+
+                    <DSButton
+                        className="mt-4"
+                        isLoading={isLoading}
+                        onClick={login}
+                    >
+                        Connect with Spotify
+                    </DSButton>
+                </DSCard>
             )}
         </div>
     );
