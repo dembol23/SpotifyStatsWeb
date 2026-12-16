@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Calendar } from "lucide-react";
 
+import { ActivityCalendar } from "../../components/ActivityCalendar/ActivityCalendar";
+
 import { formatDateRange } from "../../utils/formatDateRange";
 import {
     Clock,
@@ -278,6 +280,10 @@ export function StatisticsPage() {
                             color="var(--ds-indigo)"
                         />
                     </DSCard>
+
+                    <ActivityCalendar
+                        activity={statistics.calendarActivity}
+                    />
                 </>
             )}
         </div>

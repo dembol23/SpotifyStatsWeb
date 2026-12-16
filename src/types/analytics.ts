@@ -57,6 +57,7 @@ export interface HistoryStatistics {
     mostActiveDay: string | null;
 
     dailyActivity: Record<string, number>;
+    calendarActivity: Record<string, number>;
 
     dateRange: {
         from: string;

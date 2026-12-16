@@ -269,6 +269,7 @@ export async function getHistoryStatistics(
         }));
 
     const dailyActivity: Record<string, number> = {};
+    const calendarActivity: Record<string, number> = {};
 
     let totalListeningMs = 0;
     let totalPlays = 0;
@@ -292,6 +293,9 @@ export async function getHistoryStatistics(
         if (item.msPlayed <= 0) return;
 
         const date = new Date(item.playedAt);
+        const calendarKey = getDateKey(date, false);
+
+        calendarActivity[calendarKey] = (calendarActivity[calendarKey] ?? 0) + item.msPlayed;
 
         if (!latestDay) {
             latestDay = new Date(date);
@@ -398,7 +402,8 @@ export async function getHistoryStatistics(
         mostActiveDay: getMostActive(weeklyDistribution),
 
         dailyActivity,
-
+        calendarActivity,
+        
         dateRange: rangeStart && lastDate
             ? {
                 from: rangeStart,
