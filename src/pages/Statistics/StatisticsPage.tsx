@@ -1,10 +1,12 @@
+import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
+import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Calendar } from "lucide-react";
+
 
 import { ActivityCalendar } from "../../components/ActivityCalendar/ActivityCalendar";
 
-import { formatDateRange } from "../../utils/formatDateRange";
+
 import {
     Clock,
     CalendarDays,
@@ -43,8 +45,9 @@ function formatPercentage(value: number | null) {
 }
 
 export function StatisticsPage() {
-    const [period, setPeriod] =
-        useState<AnalyticsPeriod>("all");
+    const { bounds, boundsError, period, setPeriod, range } = useAnalyticsPeriod();
+
+    const [calendar, setCalendar] = useState<Record<string, number> | null>(null);
 
     const [metric, setMetric] =
         useState<ChartMetric>("minutes");
@@ -52,16 +55,20 @@ export function StatisticsPage() {
     const [statistics, setStatistics] =
         useState<HistoryStatistics | null>(null);
 
-    const [error, setError] =
+    const [loadError, setError] =
         useState<string | null>(null);
 
+    const error = boundsError ?? loadError;
+
     useEffect(() => {
+        if (range === undefined) return;
         let active = true;
 
-        getHistoryStatistics(period)
+        getHistoryStatistics(range)
             .then(result => {
                 if (active) {
                     setStatistics(result);
+                    if (period === "all") setCalendar(result.dailyActivity);
                 }
             })
             .catch(error => {
@@ -77,7 +84,7 @@ export function StatisticsPage() {
         return () => {
             active = false;
         };
-    }, [period]);
+    }, [range, period]);
 
     function handlePeriodChange(value: AnalyticsPeriod) {
         if (value === period) return;
@@ -99,35 +106,12 @@ export function StatisticsPage() {
                 </DSTypography>
             </header>
 
-            <div className="flex flex-wrap items-center gap-4">
-                <DSSegmentedControl<AnalyticsPeriod>
-                    options={[
-                        { value: "week", label: "7 days" },
-                        { value: "month", label: "30 days" },
-                        { value: "all", label: "All time" },
-                    ]}
-                    value={period}
-                    onChange={handlePeriodChange}
-                    accessibilityLabel="Statistics period"
-                />
-
-                {statistics?.dateRange && (
-                    <div className="flex items-center gap-2 text-secondary">
-                        <Calendar size={16} aria-hidden="true" />
-
-                        <DSTypography
-                            variant="footnote"
-                            color="secondary"
-                            tabular
-                        >
-                            {formatDateRange(
-                                statistics.dateRange.from,
-                                statistics.dateRange.to
-                            )}
-                        </DSTypography>
-                    </div>
-                )}
-            </div>
+            <AnalyticsPeriodSelector
+                bounds={calendar || error ? bounds : undefined}
+                period={period}
+                range={range}
+                onChange={handlePeriodChange}
+            />
 
             {error && (
                 <p role="alert" className="text-danger">
@@ -144,7 +128,7 @@ export function StatisticsPage() {
             {statistics && statistics.totalPlays === 0 && (
                 <DSCard padding="lg">
                     <DSTypography variant="title2" as="h2">
-                        No listening history
+                        {bounds ? "No plays in this date range" : "No listening history"}
                     </DSTypography>
 
                     <Link
@@ -281,11 +265,10 @@ export function StatisticsPage() {
                         />
                     </DSCard>
 
-                    <ActivityCalendar
-                        activity={statistics.calendarActivity}
-                    />
                 </>
             )}
+
+            {calendar && <ActivityCalendar activity={calendar} />}
         </div>
     );
 }

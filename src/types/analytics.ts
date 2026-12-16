@@ -1,6 +1,11 @@
 import type { ListeningHistoryItem } from "./history";
 
-export type AnalyticsPeriod = "week" | "month" | "all";
+export interface DateRange {
+    from: string;
+    to: string;
+}
+
+export type AnalyticsPeriod = "week" | "month" | "halfYear" | "year" | "all" | DateRange;
 
 export interface ListeningActivityPoint {
     date: string;
@@ -57,10 +62,5 @@ export interface HistoryStatistics {
     mostActiveDay: string | null;
 
     dailyActivity: Record<string, number>;
-    calendarActivity: Record<string, number>;
-
-    dateRange: {
-        from: string;
-        to: string;
-    } | null;
+    dateRange: DateRange | null;
 }

@@ -1,3 +1,5 @@
+import type { DateRange } from "../../types/analytics";
+import { localDay } from "../../utils/analyticsRange";
 import { openDB } from "idb";
 import type { DBSchema } from "idb";
 
@@ -197,4 +199,21 @@ export async function forEachHistory(
     }
 
     await tx.done;
+}
+
+export async function getHistoryBounds(): Promise<DateRange | null> {
+    const db = await getDatabase();
+    const tx = db.transaction("history", "readonly");
+    const index = tx.store.index("by-played-at");
+
+    async function readDay(direction: "next" | "prev") {
+        let cursor = await index.openCursor(undefined, direction);
+        while (cursor && cursor.value.msPlayed <= 0) {
+            cursor = await cursor.continue();
+        }
+        return cursor ? localDay(new Date(cursor.value.playedAt)) : null;
+    }
+
+    const [from, to] = await Promise.all([readDay("next"), readDay("prev"), tx.done]);
+    return from && to ? { from, to } : null;
 }

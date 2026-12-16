@@ -1,3 +1,5 @@
+import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
+import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
 import { useEffect, useState } from "react";
 import { Music, UserRound, Disc3 } from "lucide-react";
 
@@ -34,8 +36,7 @@ function ImportedRankings() {
     const [type, setType] =
         useState<RankingType>("artists");
 
-    const [period, setPeriod] =
-        useState<AnalyticsPeriod>("all");
+    const { bounds, boundsError, period, setPeriod, range } = useAnalyticsPeriod();
 
     const [metric, setMetric] =
         useState<RankingMetric>("duration");
@@ -43,13 +44,16 @@ function ImportedRankings() {
     const [rankings, setRankings] =
         useState<HistoryRankings | null>(null);
 
-    const [error, setError] =
+    const [loadError, setError] =
         useState<string | null>(null);
 
+    const error = boundsError ?? loadError;
+
     useEffect(() => {
+        if (range === undefined) return;
         let active = true;
 
-        getHistoryRankings(period, type)
+        getHistoryRankings(range, type)
             .then(result => {
                 if (active) {
                     setRankings(result);
@@ -68,7 +72,7 @@ function ImportedRankings() {
         return () => {
             active = false;
         };
-    }, [period, type]);
+    }, [range, type]);
 
     function handleTypeChange(value: RankingType) {
         if (value === type) return;
@@ -98,6 +102,13 @@ function ImportedRankings() {
 
     return (
         <div className="space-y-6">
+            <AnalyticsPeriodSelector
+                bounds={bounds}
+                period={period}
+                range={range}
+                onChange={handlePeriodChange}
+            />
+
             <div className="flex flex-wrap gap-3">
                 <DSSegmentedControl<RankingType>
                     options={[
@@ -108,17 +119,6 @@ function ImportedRankings() {
                     value={type}
                     onChange={handleTypeChange}
                     accessibilityLabel="Ranking type"
-                />
-
-                <DSSegmentedControl<AnalyticsPeriod>
-                    options={[
-                        { value: "week", label: "7 days" },
-                        { value: "month", label: "30 days" },
-                        { value: "all", label: "All time" },
-                    ]}
-                    value={period}
-                    onChange={handlePeriodChange}
-                    accessibilityLabel="Ranking period"
                 />
 
                 <DSSegmentedControl<RankingMetric>

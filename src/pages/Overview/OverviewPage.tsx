@@ -1,3 +1,5 @@
+import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
+import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Clock, Headphones, Music, Users } from "lucide-react";
@@ -5,7 +7,6 @@ import { Clock, Headphones, Music, Users } from "lucide-react";
 import {
     DSCard,
     DSTypography,
-    DSSegmentedControl,
 } from "../../design-system";
 
 import { ListeningActivityChart } from
@@ -23,19 +24,21 @@ import { formatListeningTime } from
     "../../utils/formatListeningTime";
 
 export function OverviewPage() {
-    const [period, setPeriod] =
-        useState<AnalyticsPeriod>("all");
+    const { bounds, boundsError, period, setPeriod, range } = useAnalyticsPeriod();
 
     const [overview, setOverview] =
         useState<HistoryOverview | null>(null);
 
-    const [error, setError] =
+    const [loadError, setError] =
         useState<string | null>(null);
 
+    const error = boundsError ?? loadError;
+
     useEffect(() => {
+        if (range === undefined) return;
         let active = true;
 
-        getHistoryOverview(period)
+        getHistoryOverview(range)
             .then(result => {
                 if (active) {
                     setOverview(result);
@@ -54,7 +57,7 @@ export function OverviewPage() {
         return () => {
             active = false;
         };
-    }, [period]);
+    }, [range]);
 
     function handlePeriodChange(value: AnalyticsPeriod) {
         if (value === period) return;
@@ -76,15 +79,11 @@ export function OverviewPage() {
                 </DSTypography>
             </header>
 
-            <DSSegmentedControl<AnalyticsPeriod>
-                options={[
-                    { value: "week", label: "7 days" },
-                    { value: "month", label: "30 days" },
-                    { value: "all", label: "All time" },
-                ]}
-                value={period}
+            <AnalyticsPeriodSelector
+                bounds={bounds}
+                period={period}
+                range={range}
                 onChange={handlePeriodChange}
-                accessibilityLabel="Listening period"
             />
 
             {error && (

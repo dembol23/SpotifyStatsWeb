@@ -1,7 +1,8 @@
+import { dayCount, localDay, toIndexRange } from "../../utils/analyticsRange";
 import { forEachHistory } from "./historyRepository";
 
 import type {
-    AnalyticsPeriod,
+    DateRange,
     HistoryOverview,
     ListeningActivityPoint,
     RankingType,
@@ -16,23 +17,14 @@ import type {
 } from "../../types/history";
 
 function getDateKey(date: Date, monthly: boolean): string {
-    const year = date.getFullYear();
-
-    const month = String(date.getMonth() + 1)
-        .padStart(2, "0");
-
-    const day = String(date.getDate())
-        .padStart(2, "0");
-
-    return monthly
-        ? `${year}-${month}`
-        : `${year}-${month}-${day}`;
+    const key = localDay(date);
+    return monthly ? key.slice(0, 7) : key;
 }
 
 export async function getHistoryOverview(
-    period: AnalyticsPeriod
+    dates: DateRange | null
 ): Promise<HistoryOverview> {
-    const monthly = period === "all";
+    const monthly = dates !== null && dayCount(dates) > 62;
 
     const activity = new Map<string, number>();
     const uniqueTracks = new Set<string>();
@@ -43,36 +35,17 @@ export async function getHistoryOverview(
     let totalListeningMs = 0;
     let totalPlays = 0;
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const start = new Date(today);
-
-    const days = period === "week" ? 7 : 30;
-
-    start.setDate(start.getDate() - days + 1);
-
-    const range = monthly
-        ? undefined
-        : {
-            from: start.toISOString(),
-            to: tomorrow.toISOString(),
-        };
-
-    if (!monthly) {
-        for (let i = 0; i < days; i++) {
-            const date = new Date(start);
-
-            date.setDate(start.getDate() + i);
-
-            activity.set(getDateKey(date, false), 0);
+    if (dates) {
+        const cursor = new Date(dates.from + "T00:00:00");
+        if (monthly) cursor.setDate(1);
+        while (localDay(cursor) <= dates.to) {
+            activity.set(getDateKey(cursor, monthly), 0);
+            if (monthly) cursor.setMonth(cursor.getMonth() + 1);
+            else cursor.setDate(cursor.getDate() + 1);
         }
     }
 
-    await forEachHistory(item => {
+    if (dates) await forEachHistory(item => {
         if (item.msPlayed <= 0) {
             return;
         }
@@ -103,7 +76,7 @@ export async function getHistoryOverview(
             key,
             (activity.get(key) ?? 0) + item.msPlayed
         );
-    }, range);
+    }, toIndexRange(dates));
 
     const activityPoints: ListeningActivityPoint[] =
         Array.from(activity.entries())
@@ -144,30 +117,12 @@ export async function getHistoryOverview(
 }
 
 export async function getHistoryRankings(
-    period: AnalyticsPeriod,
+    dates: DateRange | null,
     type: RankingType
 ): Promise<HistoryRankings> {
     const groups = new Map<string, RankingItem>();
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const start = new Date(today);
-    const days = period === "week" ? 7 : 30;
-
-    start.setDate(start.getDate() - days + 1);
-
-    const range = period === "all"
-        ? undefined
-        : {
-            from: start.toISOString(),
-            to: tomorrow.toISOString(),
-        };
-
-    await forEachHistory(item => {
+    if (dates) await forEachHistory(item => {
         if (item.msPlayed <= 0) {
             return;
         }
@@ -219,7 +174,7 @@ export async function getHistoryRankings(
                 totalListeningMs: item.msPlayed,
             });
         }
-    }, range);
+    }, toIndexRange(dates));
 
     const items = Array.from(groups.values());
 
@@ -247,7 +202,7 @@ function getMostActive(
 }
 
 export async function getHistoryStatistics(
-    period: AnalyticsPeriod
+    dates: DateRange | null
 ): Promise<HistoryStatistics> {
     const daysOfWeek = [
         "Mon", "Tue", "Wed", "Thu",
@@ -269,8 +224,6 @@ export async function getHistoryStatistics(
         }));
 
     const dailyActivity: Record<string, number> = {};
-    const calendarActivity: Record<string, number> = {};
-
     let totalListeningMs = 0;
     let totalPlays = 0;
 
@@ -280,42 +233,10 @@ export async function getHistoryStatistics(
     let shuffleCount = 0;
     let knownShuffleCount = 0;
 
-    const days =
-        period === "week" ? 7 :
-        period === "month" ? 30 :
-        null;
-
-    let startTime: number | null = null;
-    let latestDay: Date | null = null;
-    let earliestDay: Date | null = null;
-
-    await forEachHistory(item => {
+    if (dates) await forEachHistory(item => {
         if (item.msPlayed <= 0) return;
 
         const date = new Date(item.playedAt);
-        const calendarKey = getDateKey(date, false);
-
-        calendarActivity[calendarKey] = (calendarActivity[calendarKey] ?? 0) + item.msPlayed;
-
-        if (!latestDay) {
-            latestDay = new Date(date);
-            latestDay.setHours(0, 0, 0, 0);
-
-            if (days !== null) {
-                const start = new Date(latestDay);
-
-                start.setDate(start.getDate() - days + 1);
-
-                startTime = start.getTime();
-            }
-        }
-
-        if (startTime !== null && date.getTime() < startTime) {
-            return;
-        }
-
-        earliestDay = date;
-
         const hour = date.getHours();
         const weekday = (date.getDay() + 6) % 7;
 
@@ -350,33 +271,10 @@ export async function getHistoryStatistics(
                 shuffleCount++;
             }
         }
-    });
+    }, toIndexRange(dates));
 
     const activeDays = Object.keys(dailyActivity).length;
-
-    function getCalendarDay(date: Date): number {
-        return Date.UTC(
-            date.getFullYear(),
-            date.getMonth(),
-            date.getDate()
-        );
-    }
-
-    const calendarDays = days ?? (
-        latestDay && earliestDay
-            ? (getCalendarDay(latestDay) -
-                getCalendarDay(earliestDay)) / 86_400_000 + 1
-            : 0
-    );
-
-    const activityDates = Object.keys(dailyActivity).sort();
-
-    const firstDate = activityDates.at(0);
-    const lastDate = activityDates.at(-1);
-
-    const rangeStart = startTime !== null
-        ? getDateKey(new Date(startTime), false)
-        : firstDate;
+    const calendarDays = dates ? dayCount(dates) : 0;
 
     return {
         totalListeningMs,
@@ -402,13 +300,6 @@ export async function getHistoryStatistics(
         mostActiveDay: getMostActive(weeklyDistribution),
 
         dailyActivity,
-        calendarActivity,
-        
-        dateRange: rangeStart && lastDate
-            ? {
-                from: rangeStart,
-                to: lastDate,
-            }
-            : null,
+        dateRange: dates,
     };
 }
