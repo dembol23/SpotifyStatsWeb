@@ -1,3 +1,4 @@
+import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 import { useState } from "react";
 import { Calendar } from "lucide-react";
 import { DSDateRangePicker } from "../../design-system/components/DSDateRangePicker/DSDateRangePicker";
@@ -10,14 +11,16 @@ const options = [
 ] as const;
 
 interface Props {
+    loading?: boolean;
     bounds: DateRange | null | undefined;
     range: DateRange | null | undefined;
     period: AnalyticsPeriod;
     onChange: (value: AnalyticsPeriod) => void;
 }
 
-export function AnalyticsPeriodSelector({ bounds, range, period, onChange }: Props) {
+export function AnalyticsPeriodSelector({ bounds, range, period, onChange, loading }: Props) {
     const [editing, setEditing] = useState(false);
+    if (loading) return <PeriodSkeleton />;
     if (!bounds || !range) return null;
     const selected = typeof period === "string" ? period : "custom";
 
@@ -58,6 +61,15 @@ export function AnalyticsPeriodSelector({ bounds, range, period, onChange }: Pro
                         onChange(value);
                     }} />
             )}
+        </div>
+    );
+}
+
+function PeriodSkeleton() {
+    return (
+        <div aria-hidden="true" className="flex flex-wrap items-center gap-3">
+            <DSSkeleton className="h-20 w-full sm:h-11 sm:w-[30rem]" />
+            <DSSkeleton className="h-5 w-48" />
         </div>
     );
 }

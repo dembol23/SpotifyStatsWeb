@@ -1,3 +1,4 @@
+import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 import { useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { DSCard, DSTypography } from "../../design-system";
@@ -11,7 +12,17 @@ const keys: Record<string, number> = {
     ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1,
 };
 
-export function ActivityCalendar({ activity }: { activity: Activity }) {
+interface Props {
+    activity: Activity | null;
+    loading?: boolean;
+}
+
+export function ActivityCalendar({ activity, loading }: Props) {
+    if (loading) return <CalendarSkeleton />;
+    return activity ? <LoadedCalendar activity={activity} /> : null;
+}
+
+function LoadedCalendar({ activity }: { activity: Activity }) {
     const years = useMemo(() => availableYears(activity), [activity]);
     const [selected, setSelected] = useState<number | null>(null);
     const year = selected !== null && years.includes(selected) ? selected : years[0];
@@ -100,5 +111,24 @@ function YearGrid({ activity, year }: { activity: Activity; year: number }) {
                 <div><dt>Most active day</dt><dd>{peak.label} · {duration(peak.ms)}</dd></div>
             </dl>
         </>
+    );
+}
+
+function CalendarSkeleton() {
+    return (
+        <DSCard padding="lg">
+            <div aria-hidden="true" className="space-y-5">
+                <div className="flex items-center justify-between gap-3">
+                    <DSTypography variant="title2" as="h2">Listening calendar</DSTypography>
+                    <DSSkeleton className="h-10 w-20" />
+                </div>
+                <DSSkeleton className="h-36 w-full" />
+                <div className="flex flex-wrap gap-6">
+                    <DSSkeleton className="h-12 w-28" />
+                    <DSSkeleton className="h-12 w-36" />
+                    <DSSkeleton className="h-12 w-32" />
+                </div>
+            </div>
+        </DSCard>
     );
 }

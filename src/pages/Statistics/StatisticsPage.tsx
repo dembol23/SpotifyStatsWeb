@@ -1,11 +1,10 @@
+import { DSStatCard } from "../../design-system/components/DSStatCard/DSStatCard";
 import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
 import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
-
 import { ActivityCalendar } from "../../components/ActivityCalendar/ActivityCalendar";
-
 
 import {
     Clock,
@@ -22,8 +21,8 @@ import {
     DSSegmentedControl,
 } from "../../design-system";
 
-import { DistributionChart } from
-    "../../components/DistributionChart/DistributionChart";
+import { DistributionChartCard } from
+    "../../components/DistributionChart/DistributionChartCard";
 
 import { getHistoryStatistics } from
     "../../services/history/historyAnalyticsService";
@@ -59,6 +58,7 @@ export function StatisticsPage() {
         useState<string | null>(null);
 
     const error = boundsError ?? loadError;
+    const loading = statistics === null && error === null;
 
     useEffect(() => {
         if (range === undefined) return;
@@ -104,9 +104,13 @@ export function StatisticsPage() {
                 <DSTypography color="secondary">
                     Explore your listening habits.
                 </DSTypography>
+                <span className="sr-only" role="status">
+                    {loading ? "Loading statistics…" : ""}
+                </span>
             </header>
 
             <AnalyticsPeriodSelector
+                loading={loading && calendar === null}
                 bounds={calendar || error ? bounds : undefined}
                 period={period}
                 range={range}
@@ -117,12 +121,6 @@ export function StatisticsPage() {
                 <p role="alert" className="text-danger">
                     {error}
                 </p>
-            )}
-
-            {!statistics && !error && (
-                <DSCard>
-                    <p role="status">Loading statistics...</p>
-                </DSCard>
             )}
 
             {statistics && statistics.totalPlays === 0 && (
@@ -140,76 +138,21 @@ export function StatisticsPage() {
                 </DSCard>
             )}
 
-            {statistics && statistics.totalPlays > 0 && (
+            {(loading || (statistics && statistics.totalPlays > 0)) && (
                 <>
-                    <div className="
-                        grid gap-4
-                        sm:grid-cols-2
-                        xl:grid-cols-3
-                    ">
-                        {[
-                            {
-                                label: "Listening time",
-                                value: formatListeningTime(
-                                    statistics.totalListeningMs
-                                ),
-                                icon: Clock,
-                            },
-                            {
-                                label: "Daily average",
-                                value: formatListeningTime(
-                                    statistics.dailyAverageMs
-                                ),
-                                icon: Headphones,
-                            },
-                            {
-                                label: "Active days",
-                                value: statistics.activeDays,
-                                icon: CalendarDays,
-                            },
-                            {
-                                label: "Total plays",
-                                value: statistics.totalPlays
-                                    .toLocaleString(),
-                                icon: Activity,
-                            },
-                            {
-                                label: "Skip rate",
-                                value: formatPercentage(
-                                    statistics.skipRate
-                                ),
-                                icon: SkipForward,
-                            },
-                            {
-                                label: "Shuffle rate",
-                                value: formatPercentage(
-                                    statistics.shuffleRate
-                                ),
-                                icon: Shuffle,
-                            },
-                        ].map(({ label, value, icon: Icon }) => (
-                            <DSCard key={label} padding="lg">
-                                <div className="flex items-center justify-between">
-                                    <DSTypography color="secondary">
-                                        {label}
-                                    </DSTypography>
-
-                                    <Icon
-                                        size={18}
-                                        aria-hidden="true"
-                                        className="text-secondary"
-                                    />
-                                </div>
-
-                                <DSTypography
-                                    variant="title"
-                                    tabular
-                                    className="mt-3"
-                                >
-                                    {value}
-                                </DSTypography>
-                            </DSCard>
-                        ))}
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <DSStatCard label="Listening time" icon={Clock} loading={loading}
+                            value={statistics ? formatListeningTime(statistics.totalListeningMs) : undefined} />
+                        <DSStatCard label="Daily average" icon={Headphones} loading={loading}
+                            value={statistics ? formatListeningTime(statistics.dailyAverageMs) : undefined} />
+                        <DSStatCard label="Active days" icon={CalendarDays} loading={loading}
+                            value={statistics?.activeDays} />
+                        <DSStatCard label="Total plays" icon={Activity} loading={loading}
+                            value={statistics?.totalPlays} />
+                        <DSStatCard label="Skip rate" icon={SkipForward} loading={loading}
+                            value={statistics ? formatPercentage(statistics.skipRate) : undefined} />
+                        <DSStatCard label="Shuffle rate" icon={Shuffle} loading={loading}
+                            value={statistics ? formatPercentage(statistics.shuffleRate) : undefined} />
                     </div>
 
                     <div className="flex flex-wrap justify-between gap-3">
@@ -224,51 +167,25 @@ export function StatisticsPage() {
                         />
                     </div>
 
-                    <DSCard padding="lg">
-                        <DSTypography variant="title2" as="h2">
-                            Listening by hour
-                        </DSTypography>
-
-                        <DSTypography
-                            color="secondary"
-                            className="mb-6"
-                        >
-                            Peak listening time: {
-                                statistics.mostActiveHour
-                            }
-                        </DSTypography>
-
-                        <DistributionChart
-                            data={statistics.hourlyDistribution}
-                            metric={metric}
-                        />
-                    </DSCard>
-
-                    <DSCard padding="lg">
-                        <DSTypography variant="title2" as="h2">
-                            Weekly distribution
-                        </DSTypography>
-
-                        <DSTypography
-                            color="secondary"
-                            className="mb-6"
-                        >
-                            Most time spent listening: {
-                                statistics.mostActiveDay
-                            }
-                        </DSTypography>
-
-                        <DistributionChart
-                            data={statistics.weeklyDistribution}
-                            metric={metric}
-                            color="var(--ds-indigo)"
-                        />
-                    </DSCard>
-
+                    <DistributionChartCard
+                        title="Listening by hour"
+                        subtitle={`Peak listening time: ${statistics?.mostActiveHour ?? "—"}`}
+                        loading={loading}
+                        data={statistics?.hourlyDistribution ?? []}
+                        metric={metric}
+                    />
+                    <DistributionChartCard
+                        title="Weekly distribution"
+                        subtitle={`Most time spent listening: ${statistics?.mostActiveDay ?? "—"}`}
+                        loading={loading}
+                        data={statistics?.weeklyDistribution ?? []}
+                        metric={metric}
+                        color="var(--ds-indigo)"
+                    />
                 </>
             )}
 
-            {calendar && <ActivityCalendar activity={calendar} />}
+            <ActivityCalendar activity={calendar} loading={loading && calendar === null} />
         </div>
     );
 }

@@ -1,16 +1,17 @@
+import { DSStatCard } from "../../design-system/components/DSStatCard/DSStatCard";
 import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
 import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Clock, Headphones, Music, Users } from "lucide-react";
+import { Headphones, Music, Users } from "lucide-react";
 
 import {
     DSCard,
     DSTypography,
 } from "../../design-system";
 
-import { ListeningActivityChart } from
-    "../../components/ListeningActivityChart/ListeningActivityChart";
+import { ListeningSummary } from "../../components/ListeningActivityChart/ListeningSummary";
+import { RecentActivity } from "../../components/RecentActivity/RecentActivity";
 
 import { getHistoryOverview } from
     "../../services/history/historyAnalyticsService";
@@ -19,9 +20,6 @@ import type {
     AnalyticsPeriod,
     HistoryOverview,
 } from "../../types/analytics";
-
-import { formatListeningTime } from
-    "../../utils/formatListeningTime";
 
 export function OverviewPage() {
     const { bounds, boundsError, period, setPeriod, range } = useAnalyticsPeriod();
@@ -33,6 +31,7 @@ export function OverviewPage() {
         useState<string | null>(null);
 
     const error = boundsError ?? loadError;
+    const loading = overview === null && error === null;
 
     useEffect(() => {
         if (range === undefined) return;
@@ -77,9 +76,13 @@ export function OverviewPage() {
                 <DSTypography color="secondary">
                     Your listening activity at a glance.
                 </DSTypography>
+                <span className="sr-only" role="status">
+                    {loading ? "Loading overview…" : ""}
+                </span>
             </header>
 
             <AnalyticsPeriodSelector
+                loading={loading && bounds === undefined}
                 bounds={bounds}
                 period={period}
                 range={range}
@@ -90,17 +93,6 @@ export function OverviewPage() {
                 <p role="alert" className="text-danger">
                     {error}
                 </p>
-            )}
-
-            {!overview && !error && (
-                <DSCard>
-                    <DSTypography
-                        role="status"
-                        color="secondary"
-                    >
-                        Loading listening history...
-                    </DSTypography>
-                </DSCard>
             )}
 
             {overview && overview.totalPlays === 0 && (
@@ -126,132 +118,18 @@ export function OverviewPage() {
                 </DSCard>
             )}
 
-            {overview && overview.totalPlays > 0 && (
+            {(loading || (overview && overview.totalPlays > 0)) && (
                 <>
-                    <DSCard padding="lg">
-                        <div className="flex items-center justify-between">
-                            <DSTypography color="secondary">
-                                Total listening time
-                            </DSTypography>
-
-                            <Clock
-                                size={20}
-                                aria-hidden="true"
-                                className="text-secondary"
-                            />
-                        </div>
-
-                        <DSTypography
-                            variant="largeTitle"
-                            tabular
-                            className="mt-2"
-                        >
-                            {formatListeningTime(
-                                overview.totalListeningMs
-                            )}
-                        </DSTypography>
-
-                        <div className="mt-6">
-                            <ListeningActivityChart
-                                data={overview.activity}
-                            />
-                        </div>
-
-                        <DSTypography
-                            variant="footnote"
-                            color="secondary"
-                        >
-                            Imported listening history
-                        </DSTypography>
-                    </DSCard>
-
+                    <ListeningSummary overview={overview} loading={loading} />
                     <div className="grid gap-4 sm:grid-cols-3">
-                        {[
-                            {
-                                label: "Total plays",
-                                value: overview.totalPlays,
-                                icon: Headphones,
-                            },
-                            {
-                                label: "Unique tracks",
-                                value: overview.uniqueTracks,
-                                icon: Music,
-                            },
-                            {
-                                label: "Unique artists",
-                                value: overview.uniqueArtists,
-                                icon: Users,
-                            },
-                        ].map(({ label, value, icon: Icon }) => (
-                            <DSCard key={label}>
-                                <Icon
-                                    size={20}
-                                    aria-hidden="true"
-                                    className="mb-3 text-secondary"
-                                />
-
-                                <DSTypography color="secondary">
-                                    {label}
-                                </DSTypography>
-
-                                <DSTypography variant="title" tabular>
-                                    {value.toLocaleString()}
-                                </DSTypography>
-                            </DSCard>
-                        ))}
+                        <DSStatCard layout="compact" label="Total plays" icon={Headphones}
+                            value={overview?.totalPlays} loading={loading} />
+                        <DSStatCard layout="compact" label="Unique tracks" icon={Music}
+                            value={overview?.uniqueTracks} loading={loading} />
+                        <DSStatCard layout="compact" label="Unique artists" icon={Users}
+                            value={overview?.uniqueArtists} loading={loading} />
                     </div>
-
-                    <DSCard padding="lg">
-                        <DSTypography
-                            variant="title2"
-                            as="h2"
-                            className="mb-4"
-                        >
-                            Recent listening activity
-                        </DSTypography>
-
-                        <div className="divide-y divide-separator/40">
-                            {overview.recentHistory.map(item => (
-                                <div
-                                    key={item.id}
-                                    className="flex items-center gap-3 py-3"
-                                >
-                                    <div className="flex size-11 shrink-0 items-center justify-center rounded-artwork bg-control">
-                                        <Music
-                                            size={20}
-                                            aria-hidden="true"
-                                            className="text-secondary"
-                                        />
-                                    </div>
-
-                                    <div className="min-w-0 flex-1">
-                                        <DSTypography
-                                            variant="headline"
-                                            className="truncate"
-                                        >
-                                            {item.trackName}
-                                        </DSTypography>
-
-                                        <DSTypography
-                                            variant="footnote"
-                                            color="secondary"
-                                            className="truncate"
-                                        >
-                                            {item.artistName}
-                                        </DSTypography>
-                                    </div>
-
-                                    <DSTypography
-                                        variant="footnote"
-                                        color="secondary"
-                                        tabular
-                                    >
-                                        {formatListeningTime(item.msPlayed)}
-                                    </DSTypography>
-                                </div>
-                            ))}
-                        </div>
-                    </DSCard>
+                    <RecentActivity items={overview?.recentHistory ?? []} loading={loading} />
                 </>
             )}
         </div>
