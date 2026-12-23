@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileJson, X } from "lucide-react";
+import { FileMusic, X } from "lucide-react";
 
 import {
     DSButton,
@@ -38,7 +38,7 @@ function formatSize(bytes: number) {
 
 function describeProgress({ step, done, total }: HistoryImportProgress) {
     return step === "reading"
-        ? `Reading files: ${done} of ${total}`
+        ? `Reading files: ${total > 0 ? Math.floor(done / total * 100) : 100}%`
         : `Saving entries: ${done.toLocaleString()} of ${total.toLocaleString()}`;
 }
 
@@ -53,13 +53,13 @@ export function ImportHistoryPage() {
     const isImporting = progress !== null;
 
     function addFiles(added: File[]) {
-        const json = added.filter(file => /\.json$/i.test(file.name));
+        const accepted = added.filter(file => /\.(json|csv)$/i.test(file.name));
         const unique = new Map(
-            [...files, ...json].map(file => [fileKey(file), file])
+            [...files, ...accepted].map(file => [fileKey(file), file])
         );
 
         setFiles([...unique.values()]);
-        setRejected(added.filter(file => !json.includes(file)).map(file => file.name));
+        setRejected(added.filter(file => !accepted.includes(file)).map(file => file.name));
         setResult(null);
         setError(null);
     }
@@ -70,7 +70,7 @@ export function ImportHistoryPage() {
     }
 
     async function handleImport() {
-        setProgress({ step: "reading", done: 0, total: files.length });
+        setProgress({ step: "reading", done: 0, total: 1 });
         setResult(null);
         setError(null);
         setRejected([]);
@@ -98,8 +98,8 @@ export function ImportHistoryPage() {
                 </DSTypography>
 
                 <DSTypography color="secondary">
-                    Add the listening history you downloaded from Spotify.
-                    You don’t need to connect your account.
+                    Add the listening history you downloaded from Spotify or Apple Music.
+                    You don’t need to connect an account.
                 </DSTypography>
             </header>
 
@@ -108,10 +108,10 @@ export function ImportHistoryPage() {
                     <DSCard padding="lg" className="space-y-5">
                         <DSDropzone
                             title="Drop your history files here"
-                            description="Unzip the Spotify download first, then add all of its JSON files at once."
+                            description="Unzip the download first, then add all of its history files at once."
                             buttonLabel="Choose files"
-                            icon={<FileJson size={32} strokeWidth={1.5} />}
-                            accept=".json,application/json"
+                            icon={<FileMusic size={32} strokeWidth={1.5} />}
+                            accept=".json,.csv,application/json,text/csv"
                             multiple
                             disabled={isImporting || history.isDeleting}
                             onFiles={addFiles}
@@ -119,7 +119,7 @@ export function ImportHistoryPage() {
 
                         {rejected.length > 0 && (
                             <DSTypography role="alert" variant="footnote" className="break-words">
-                                Not added, because only JSON files can be imported:{" "}
+                                Not added, because only JSON and CSV files can be imported:{" "}
                                 {rejected.join(", ")}
                             </DSTypography>
                         )}

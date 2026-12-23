@@ -2,7 +2,8 @@ import { AnalyticsResults } from "../../components/AnalyticsResults/AnalyticsRes
 import { DSStatCard } from "../../design-system/components/DSStatCard/DSStatCard";
 import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
 import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
-import { useEffect, useState } from "react";
+import { HistoryServiceSelector } from "../../components/HistoryServiceSelector/HistoryServiceSelector";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { ActivityCalendar } from "../../components/ActivityCalendar/ActivityCalendar";
@@ -37,6 +38,8 @@ import type {
     HistoryStatistics,
 } from "../../types/analytics";
 
+import type { HistoryServiceFilter } from "../../types/history";
+
 type ChartMetric = "minutes" | "plays";
 
 function formatPercentage(value: number | null) {
@@ -46,9 +49,14 @@ function formatPercentage(value: number | null) {
 }
 
 export function StatisticsPage() {
-    const { bounds, boundsError, period, setPeriod, range } = useAnalyticsPeriod();
+    const [selectedService, setSelectedService] = useState<HistoryServiceFilter>("all");
+    const { bounds, boundsError, period, setPeriod, range, service, services } =
+        useAnalyticsPeriod(selectedService);
 
-    const [calendar, setCalendar] = useState<Record<string, number> | null>(null);
+    const [calendar, setCalendar] = useState<{
+        activity: Record<string, number>;
+        service: HistoryServiceFilter;
+    } | null>(null);
 
     const [metric, setMetric] =
         useState<ChartMetric>("minutes");
@@ -67,15 +75,28 @@ export function StatisticsPage() {
     const error = boundsError ?? loadError;
     const loading = statistics === null && error === null;
 
+    const calendarService = useRef<HistoryServiceFilter>(null);
+
     useEffect(() => {
         if (range === undefined) return;
         let active = true;
 
-        getHistoryStatistics(range)
-            .then(result => {
+        // The calendar always shows the whole history of the chosen service.
+        const needsCalendar = period !== "all" && bounds && calendarService.current !== service;
+
+        Promise.all([
+            getHistoryStatistics(range, service),
+            needsCalendar ? getHistoryStatistics(bounds, service) : null,
+        ])
+            .then(([result, whole]) => {
                 if (active) {
                     setSnapshot({ data: result, range });
-                    if (period === "all") setCalendar(result.dailyActivity);
+
+                    const complete = period === "all" ? result : whole;
+                    if (complete) {
+                        calendarService.current = service;
+                        setCalendar({ activity: complete.dailyActivity, service });
+                    }
                 }
             })
             .catch(error => {
@@ -92,7 +113,7 @@ export function StatisticsPage() {
         return () => {
             active = false;
         };
-    }, [range, period]);
+    }, [range, period, service, bounds]);
 
     function handlePeriodChange(value: AnalyticsPeriod) {
         if (value === period) return;
@@ -115,6 +136,12 @@ export function StatisticsPage() {
                     {loading ? "Loading statistics…" : ""}
                 </span>
             </header>
+
+            <HistoryServiceSelector
+                services={services}
+                value={selectedService}
+                onChange={setSelectedService}
+            />
 
             <AnalyticsPeriodSelector
                 loading={loading && calendar === null}
@@ -196,7 +223,8 @@ export function StatisticsPage() {
                 </AnalyticsResults>
             )}
 
-            <ActivityCalendar activity={calendar} loading={loading && calendar === null} />
+            <ActivityCalendar activity={calendar?.activity ?? null} service={calendar?.service}
+                loading={loading && calendar === null} />
         </div>
     );
 }

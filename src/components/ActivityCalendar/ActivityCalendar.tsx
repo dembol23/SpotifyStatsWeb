@@ -1,3 +1,4 @@
+import type { HistoryServiceFilter } from "../../types/history";
 import { useNavigate } from "react-router";
 import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 import { useMemo, useState } from "react";
@@ -16,14 +17,18 @@ const keys: Record<string, number> = {
 interface Props {
     activity: Activity | null;
     loading?: boolean;
+    service?: HistoryServiceFilter;
 }
 
-export function ActivityCalendar({ activity, loading }: Props) {
+export function ActivityCalendar({ activity, loading, service = "all" }: Props) {
     if (loading) return <CalendarSkeleton />;
-    return activity ? <LoadedCalendar activity={activity} /> : null;
+    return activity ? <LoadedCalendar activity={activity} service={service} /> : null;
 }
 
-function LoadedCalendar({ activity }: { activity: Activity }) {
+function LoadedCalendar({ activity, service }: {
+    activity: Activity;
+    service: HistoryServiceFilter;
+}) {
     const years = useMemo(() => availableYears(activity), [activity]);
     const [selected, setSelected] = useState<number | null>(null);
     const year = selected !== null && years.includes(selected) ? selected : years[0];
@@ -42,13 +47,17 @@ function LoadedCalendar({ activity }: { activity: Activity }) {
                         onChange={value => setSelected(Number(value))}
                     />
                 </header>
-                <YearGrid key={year} activity={activity} year={year} />
+                <YearGrid key={year} activity={activity} service={service} year={year} />
             </section>
         </DSCard>
     );
 }
 
-function YearGrid({ activity, year }: { activity: Activity; year: number }) {
+function YearGrid({ activity, service, year }: {
+    activity: Activity;
+    service: HistoryServiceFilter;
+    year: number;
+}) {
     const navigate = useNavigate();
     const { days, bestIndex, activeDays, longest, weeks } = useMemo(
         () => buildCalendar(year, activity), [year, activity]
@@ -95,7 +104,8 @@ function YearGrid({ activity, year }: { activity: Activity; year: number }) {
                             onFocus={() => { setHovered(null); setSelected(index); }}
                             onClick={() => {
                                 setSelected(index);
-                                if (day.ms > 0) navigate("/history?day=" + day.key);
+                                if (day.ms > 0) navigate("/history?day=" + day.key +
+                                    (service === "all" ? "" : "&service=" + service));
                             }}
                             onMouseEnter={() => setHovered(index)}
                             onMouseLeave={() => setHovered(null)}

@@ -1,6 +1,7 @@
 import type {
     ListeningHistoryItem,
 } from "../../types/history";
+import { createAppleItem } from "./appleHistory.ts";
 
 function getString(value: unknown): string | null {
     return typeof value === "string" && value.trim()
@@ -34,6 +35,36 @@ function normalizeDate(value: unknown): string | null {
         : date.toISOString();
 }
 
+// Apple Music entries only appear in files exported from this app.
+function parseAppleItem(
+    item: Record<string, unknown>
+): ListeningHistoryItem | null {
+    const trackName = getString(item.trackName);
+    const playedAt = normalizeDate(item.playedAt);
+    const { msPlayed } = item;
+
+    if (
+        !trackName ||
+        !playedAt ||
+        typeof msPlayed !== "number" ||
+        !Number.isSafeInteger(msPlayed) ||
+        msPlayed <= 0
+    ) {
+        return null;
+    }
+
+    return createAppleItem({
+        trackName,
+        artistName: getString(item.artistName),
+        leadArtist: getString(item.leadArtist),
+        albumName: getString(item.albumName),
+        playedAt,
+        msPlayed,
+        skipped: getBoolean(item.skipped),
+        shuffle: getBoolean(item.shuffle),
+    });
+}
+
 function parseItem(
     raw: unknown
 ): ListeningHistoryItem | null {
@@ -42,6 +73,8 @@ function parseItem(
     }
 
     const item = raw as Record<string, unknown>;
+
+    if (item.source === "apple") return parseAppleItem(item);
 
     const isExtended = "ts" in item && "ms_played" in item;
 
@@ -113,7 +146,7 @@ function parseItem(
 
 export function parseHistory(data: unknown) {
     if (!Array.isArray(data)) {
-        throw new Error("Invalid Spotify history format");
+        throw new Error("Invalid history format");
     }
 
     const items: ListeningHistoryItem[] = [];

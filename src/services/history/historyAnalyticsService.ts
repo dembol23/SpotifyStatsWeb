@@ -1,4 +1,5 @@
 import { dayCount, localDay, toIndexRange } from "../../utils/analyticsRange";
+import { albumKey, artistKey, mainArtist, trackKey } from "./historyGrouping";
 import { forEachHistory } from "./historyRepository";
 
 import type {
@@ -13,6 +14,7 @@ import type {
 } from "../../types/analytics";
 
 import type {
+    HistoryServiceFilter,
     ListeningHistoryItem,
 } from "../../types/history";
 
@@ -22,7 +24,8 @@ function getDateKey(date: Date, monthly: boolean): string {
 }
 
 export async function getHistoryOverview(
-    dates: DateRange | null
+    dates: DateRange | null,
+    service: HistoryServiceFilter = "all"
 ): Promise<HistoryOverview> {
     const monthly = dates !== null && dayCount(dates) > 62;
 
@@ -53,15 +56,10 @@ export async function getHistoryOverview(
         totalListeningMs += item.msPlayed;
         totalPlays++;
 
-        uniqueTracks.add(
-            item.spotifyUri ??
-            JSON.stringify([
-                item.trackName,
-                item.artistName,
-            ])
-        );
+        uniqueTracks.add(trackKey(item));
 
-        uniqueArtists.add(item.artistName);
+        const artist = artistKey(item);
+        if (artist) uniqueArtists.add(artist);
 
         if (recentHistory.length < 5) {
             recentHistory.push(item);
@@ -76,7 +74,7 @@ export async function getHistoryOverview(
             key,
             (activity.get(key) ?? 0) + item.msPlayed
         );
-    }, toIndexRange(dates));
+    }, toIndexRange(dates), service);
 
     const activityPoints: ListeningActivityPoint[] =
         Array.from(activity.entries())
@@ -118,7 +116,8 @@ export async function getHistoryOverview(
 
 export async function getHistoryRankings(
     dates: DateRange | null,
-    type: RankingType
+    type: RankingType,
+    service: HistoryServiceFilter = "all"
 ): Promise<HistoryRankings> {
     const groups = new Map<string, RankingItem>();
 
@@ -127,38 +126,30 @@ export async function getHistoryRankings(
             return;
         }
 
-        let id: string;
-        let name: string;
+        let id: string | null;
+        let name: string | null;
         let subtitle: string | undefined;
 
         switch (type) {
             case "tracks":
-                id = item.spotifyUri ?? JSON.stringify([
-                    item.trackName,
-                    item.artistName,
-                ]);
-
+                id = trackKey(item);
                 name = item.trackName;
-                subtitle = item.artistName;
+                subtitle = item.artistName ?? "Unknown artist";
                 break;
 
             case "artists":
-                id = item.artistName;
-                name = item.artistName;
+                id = artistKey(item);
+                name = mainArtist(item);
                 break;
 
             case "albums":
-                if (!item.albumName) return;
-
-                id = JSON.stringify([
-                    item.albumName,
-                    item.artistName,
-                ]);
-
+                id = albumKey(item);
                 name = item.albumName;
-                subtitle = item.artistName;
+                subtitle = mainArtist(item) ?? "Unknown artist";
                 break;
         }
+
+        if (id === null || name === null) return;
 
         // Local files have a URI too, but Spotify has no artwork for them.
         const trackUri = item.spotifyUri?.startsWith("spotify:track:")
@@ -181,7 +172,7 @@ export async function getHistoryRankings(
                 totalListeningMs: item.msPlayed,
             });
         }
-    }, toIndexRange(dates));
+    }, toIndexRange(dates), service);
 
     const items = Array.from(groups.values());
 
@@ -209,7 +200,8 @@ function getMostActive(
 }
 
 export async function getHistoryStatistics(
-    dates: DateRange | null
+    dates: DateRange | null,
+    service: HistoryServiceFilter = "all"
 ): Promise<HistoryStatistics> {
     const daysOfWeek = [
         "Mon", "Tue", "Wed", "Thu",
@@ -278,7 +270,7 @@ export async function getHistoryStatistics(
                 shuffleCount++;
             }
         }
-    }, toIndexRange(dates));
+    }, toIndexRange(dates), service);
 
     const activeDays = Object.keys(dailyActivity).length;
     const calendarDays = dates ? dayCount(dates) : 0;

@@ -5,7 +5,7 @@ import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton
 import { readHistoryPage } from "../../services/history/historyRepository";
 import type { HistoryDay } from "../../services/history/historyRepository";
 import type { DateRange } from "../../types/analytics";
-import type { ListeningHistoryItem } from "../../types/history";
+import type { HistoryServiceFilter, ListeningHistoryItem } from "../../types/history";
 
 const dateLabel = new Intl.DateTimeFormat("en-GB", { dateStyle: "full" });
 const clock = new Intl.DateTimeFormat("en-GB", { timeStyle: "medium" });
@@ -19,7 +19,7 @@ function duration(ms: number) {
         .filter(Boolean).join(" ");
 }
 
-function HistoryRow({ item }: { item: ListeningHistoryItem }) {
+function HistoryRow({ item, showService }: { item: ListeningHistoryItem; showService: boolean }) {
     return (
         <li className="flex items-center gap-3 p-4">
             <div className="hidden size-11 shrink-0 items-center justify-center rounded-artwork bg-control sm:flex">
@@ -28,10 +28,11 @@ function HistoryRow({ item }: { item: ListeningHistoryItem }) {
             <div className="min-w-0 flex-1">
                 <DSTypography variant="headline" className="truncate">{item.trackName}</DSTypography>
                 <DSTypography variant="footnote" color="secondary" className="truncate">
-                    {item.artistName}{item.albumName && " · " + item.albumName}
+                    {item.artistName ?? "Unknown artist"}{item.albumName && " · " + item.albumName}
                 </DSTypography>
-                {(item.skipped !== null || item.shuffle !== null) && (
+                {(showService || item.skipped !== null || item.shuffle !== null) && (
                     <div className="mt-1 flex flex-wrap gap-2 text-xs text-secondary">
+                        {showService && <span>{item.source === "apple" ? "Apple Music" : "Spotify"}</span>}
                         {item.skipped !== null && <span>{item.skipped ? "Skipped" : "Not skipped"}</span>}
                         {item.shuffle !== null && <span>{item.shuffle ? "Shuffle on" : "Shuffle off"}</span>}
                     </div>
@@ -45,7 +46,11 @@ function HistoryRow({ item }: { item: ListeningHistoryItem }) {
     );
 }
 
-const DayCard = memo(function DayCard({ day, filtered }: { day: HistoryDay; filtered: boolean }) {
+const DayCard = memo(function DayCard({ day, filtered, showService }: {
+    day: HistoryDay;
+    filtered: boolean;
+    showService: boolean;
+}) {
     const count = day.items.length;
     return (
         <DSCard padding="none">
@@ -58,7 +63,7 @@ const DayCard = memo(function DayCard({ day, filtered }: { day: HistoryDay; filt
                 </DSTypography>
             </header>
             <ol className="divide-y divide-separator/40">
-                {day.items.map(item => <HistoryRow key={item.id} item={item} />)}
+                {day.items.map(item => <HistoryRow key={item.id} item={item} showService={showService} />)}
             </ol>
         </DSCard>
     );
@@ -90,6 +95,8 @@ export function HistorySkeleton() {
 
 interface Props {
     range: DateRange;
+    service: HistoryServiceFilter;
+    showService: boolean;
     search: string;
     onReset: () => void;
 }
@@ -100,7 +107,7 @@ type FeedState = {
     status: "loading" | "ready" | "error";
 };
 
-export function HistoryFeed({ range: { from, to }, search, onReset }: Props) {
+export function HistoryFeed({ range: { from, to }, service, showService, search, onReset }: Props) {
     const [feed, setFeed] = useState<FeedState>({ days: [], before: null, status: "loading" });
     const trigger = useRef<HTMLButtonElement>(null);
     const { before, days, status } = feed;
@@ -109,7 +116,7 @@ export function HistoryFeed({ range: { from, to }, search, onReset }: Props) {
         if (status !== "loading") return;
         const controller = new AbortController();
         const { signal } = controller;
-        readHistoryPage({ from, to }, search, before, signal).then(page => {
+        readHistoryPage({ from, to }, service, search, before, signal).then(page => {
             if (signal.aborted) return;
             setFeed(prev => ({
                 days: prev.days.concat(page.days),
@@ -120,7 +127,7 @@ export function HistoryFeed({ range: { from, to }, search, onReset }: Props) {
             if (!signal.aborted) setFeed(prev => ({ ...prev, status: "error" }));
         });
         return () => controller.abort();
-    }, [from, to, search, before, status]);
+    }, [from, to, service, search, before, status]);
 
     function loadMore() {
         setFeed(prev => prev.status === "loading" ? prev : { ...prev, status: "loading" });
@@ -150,7 +157,8 @@ export function HistoryFeed({ range: { from, to }, search, onReset }: Props) {
 
     return (
         <div className="space-y-6">
-            {days.map(day => <DayCard key={day.date} day={day} filtered={!!search} />)}
+            {days.map(day => <DayCard key={day.date} day={day} filtered={!!search}
+                showService={showService} />)}
             {status === "loading" && <HistorySkeleton />}
             {status === "error" && (
                 <div role="alert">

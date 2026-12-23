@@ -5,6 +5,7 @@ import { SpotifyAttribution } from "../../components/SpotifyAttribution/SpotifyA
 import { AnalyticsResults } from "../../components/AnalyticsResults/AnalyticsResults";
 import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
 import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
+import { HistoryServiceSelector } from "../../components/HistoryServiceSelector/HistoryServiceSelector";
 import { useEffect, useState } from "react";
 
 import {
@@ -29,6 +30,7 @@ import type {
     RankingMetric,
     HistoryRankings,
 } from "../../types/analytics";
+import type { HistoryServiceFilter } from "../../types/history";
 
 import { SpotifyRankings } from "./SpotifyRankings";
 import { useSpotifyAuth } from "../../hooks/useSpotifyAuth";
@@ -40,7 +42,9 @@ function ImportedRankings() {
     const [type, setType] =
         useState<RankingType>("artists");
 
-    const { bounds, boundsError, period, setPeriod, range } = useAnalyticsPeriod();
+    const [selectedService, setSelectedService] = useState<HistoryServiceFilter>("all");
+    const { bounds, boundsError, period, setPeriod, range, service, services } =
+        useAnalyticsPeriod(selectedService);
 
     const [metric, setMetric] =
         useState<RankingMetric>("duration");
@@ -63,7 +67,7 @@ function ImportedRankings() {
         if (range === undefined) return;
         let active = true;
 
-        getHistoryRankings(range, type)
+        getHistoryRankings(range, type, service)
             .then(result => {
                 if (active) {
                     setSnapshot({ data: result, range });
@@ -83,7 +87,7 @@ function ImportedRankings() {
         return () => {
             active = false;
         };
-    }, [range, type]);
+    }, [range, type, service]);
 
     function handleTypeChange(value: RankingType) {
         if (value === type) return;
@@ -118,6 +122,12 @@ function ImportedRankings() {
 
     return (
         <div className="space-y-6">
+            <HistoryServiceSelector
+                services={services}
+                value={selectedService}
+                onChange={setSelectedService}
+            />
+
             <AnalyticsPeriodSelector
                 loading={loading && bounds === undefined}
                 bounds={bounds}

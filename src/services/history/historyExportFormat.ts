@@ -1,7 +1,22 @@
 import type { ListeningHistoryItem } from "../../types/history";
 
-// Uses Spotify's own field names, so an exported file can be imported again.
-export function toSpotifyEntry(item: ListeningHistoryItem) {
+// Spotify entries keep Spotify's own field names. Apple's export is a table with
+// personal details, so its entries use this app's names. Both import again.
+export function toExportEntry(item: ListeningHistoryItem) {
+    if (item.source === "apple") {
+        return {
+            source: item.source,
+            playedAt: item.playedAt,
+            msPlayed: item.msPlayed,
+            trackName: item.trackName,
+            artistName: item.artistName,
+            leadArtist: item.leadArtist,
+            albumName: item.albumName,
+            skipped: item.skipped,
+            shuffle: item.shuffle,
+        };
+    }
+
     if (item.source === "extended") {
         return {
             ts: item.playedAt,

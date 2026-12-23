@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseHistory } from "../src/services/history/historyParser.ts";
-import { toSpotifyEntry } from "../src/services/history/historyExportFormat.ts";
+import { toExportEntry } from "../src/services/history/historyExportFormat.ts";
 
 // Export the entries, then read them back the way the import page does.
 const roundTrip = items =>
-    parseHistory(JSON.parse(JSON.stringify(items.map(toSpotifyEntry))));
+    parseHistory(JSON.parse(JSON.stringify(items.map(toExportEntry))));
 
 test("exported extended history imports back unchanged", () => {
     const { items } = parseHistory([
@@ -46,7 +46,7 @@ test("details missing from account data are left out, not guessed", () => {
         { endTime: "2024-05-02 10:00", artistName: "Artist", trackName: "A", msPlayed: 1000 },
     ]);
 
-    assert.deepEqual(toSpotifyEntry(items[0]), {
+    assert.deepEqual(toExportEntry(items[0]), {
         endTime: "2024-05-02T10:00:00.000Z",
         artistName: "Artist",
         trackName: "A",

@@ -24,6 +24,12 @@ export function isValidRange(range: DateRange, bounds: DateRange) {
             && localDay(midnight(day)) === day);
 }
 
+export function clampRange(range: DateRange, bounds: DateRange): DateRange | null {
+    const from = range.from < bounds.from ? bounds.from : range.from;
+    const to = range.to > bounds.to ? bounds.to : range.to;
+    return isValidRange({ from, to }, bounds) ? { from, to } : null;
+}
+
 export function resolveDateRange(period: AnalyticsPeriod, bounds: DateRange): DateRange {
     if (typeof period !== "string") {
         if (!isValidRange(period, bounds)) throw new RangeError("Invalid date range");

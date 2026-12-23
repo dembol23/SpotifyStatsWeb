@@ -33,7 +33,7 @@ export function RecentActivity({ items, loading }: Props) {
                         <div className="min-w-0 flex-1">
                             <DSTypography variant="headline" className="truncate">{item.trackName}</DSTypography>
                             <DSTypography variant="footnote" color="secondary" className="truncate">
-                                {item.artistName}
+                                {item.artistName ?? "Unknown artist"}
                             </DSTypography>
                         </div>
                         <DSTypography variant="footnote" color="secondary" tabular>

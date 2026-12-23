@@ -2,6 +2,7 @@ import { AnalyticsResults } from "../../components/AnalyticsResults/AnalyticsRes
 import { DSStatCard } from "../../design-system/components/DSStatCard/DSStatCard";
 import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
 import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
+import { HistoryServiceSelector } from "../../components/HistoryServiceSelector/HistoryServiceSelector";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Headphones, Music, Users } from "lucide-react";
@@ -23,8 +24,12 @@ import type {
     HistoryOverview,
 } from "../../types/analytics";
 
+import type { HistoryServiceFilter } from "../../types/history";
+
 export function OverviewPage() {
-    const { bounds, boundsError, period, setPeriod, range } = useAnalyticsPeriod();
+    const [selectedService, setSelectedService] = useState<HistoryServiceFilter>("all");
+    const { bounds, boundsError, period, setPeriod, range, service, services } =
+        useAnalyticsPeriod(selectedService);
 
     const [snapshot, setSnapshot] = useState<{
         data: HistoryOverview;
@@ -44,7 +49,7 @@ export function OverviewPage() {
         if (range === undefined) return;
         let active = true;
 
-        getHistoryOverview(range)
+        getHistoryOverview(range, service)
             .then(result => {
                 if (active) {
                     setSnapshot({ data: result, range });
@@ -64,7 +69,7 @@ export function OverviewPage() {
         return () => {
             active = false;
         };
-    }, [range]);
+    }, [range, service]);
 
     function handlePeriodChange(value: AnalyticsPeriod) {
         if (value === period) return;
@@ -87,6 +92,12 @@ export function OverviewPage() {
                     {loading ? "Loading overview…" : ""}
                 </span>
             </header>
+
+            <HistoryServiceSelector
+                services={services}
+                value={selectedService}
+                onChange={setSelectedService}
+            />
 
             <AnalyticsPeriodSelector
                 loading={loading && bounds === undefined}
@@ -114,7 +125,7 @@ export function OverviewPage() {
                                 color="secondary"
                                 className="mt-2"
                             >
-                                Import your Spotify listening history
+                                Import your listening history
                                 or select a different time range.
                             </DSTypography>
 

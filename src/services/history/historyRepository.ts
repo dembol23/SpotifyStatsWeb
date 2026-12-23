@@ -4,6 +4,9 @@ import { openDB } from "idb";
 import type { DBSchema } from "idb";
 
 import type {
+    HistoryService,
+    HistoryServiceFilter,
+    HistorySource,
     ListeningHistoryItem,
 } from "../../types/history";
 
@@ -38,6 +41,30 @@ function getDatabase() {
     );
 }
 
+// Every ID is a JSON array that starts with the source.
+function sourceKeys(source: HistorySource) {
+    const prefix = `["${source}",`;
+    return IDBKeyRange.bound(prefix, prefix + "\uffff");
+}
+
+function isFrom(item: ListeningHistoryItem, service: HistoryServiceFilter) {
+    return service === "all" || (item.source === "apple") === (service === "apple");
+}
+
+export async function getSavedServices(): Promise<HistoryService[]> {
+    const db = await getDatabase();
+    const [apple, total] = await Promise.all([
+        db.count("history", sourceKeys("apple")),
+        db.count("history"),
+    ]);
+    const services: HistoryService[] = [];
+
+    if (total > apple) services.push("spotify");
+    if (apple > 0) services.push("apple");
+
+    return services;
+}
+
 export async function saveHistory(
     items: ListeningHistoryItem[],
     onProgress?: (done: number, total: number) => void
@@ -50,9 +77,9 @@ export async function saveHistory(
         items.map(item => item.source)
     );
 
-    if (sources.size !== 1) {
+    if (sources.has("basic") && sources.has("extended")) {
         throw new Error(
-            "These files mix account data and extended streaming history. Import one format at a time."
+            "These files mix Spotify’s account data and extended streaming history. Import one format at a time."
         );
     }
 
@@ -61,14 +88,15 @@ export async function saveHistory(
     const store = tx.store;
 
     async function writeItems() {
-        const existing = await store.openCursor();
+        // The two Spotify exports describe the same plays, so only one can be kept.
+        const conflicts = [
+            sources.has("basic") ? await store.count(sourceKeys("extended")) : 0,
+            sources.has("extended") ? await store.count(sourceKeys("basic")) : 0,
+        ];
 
-        if (
-            existing &&
-            existing.value.source !== items[0].source
-        ) {
+        if (conflicts.some(count => count > 0)) {
             throw new Error(
-                "Your saved history comes from the other Spotify export. Delete it before importing this one."
+                "Your saved history includes the other Spotify export. Delete it before importing this one."
             );
         }
 
@@ -82,7 +110,11 @@ export async function saveHistory(
             const batch = items.slice(i, i + batchSize);
 
             await Promise.all(
-                batch.map(item => store.put(item))
+                batch.map(async item => {
+                    // Keep artists saved earlier when they are missing this time.
+                    if (item.artistName === null && await store.getKey(item.id)) return;
+                    await store.put(item);
+                })
             );
 
             onProgress?.(i + batch.length, items.length);
@@ -122,7 +154,8 @@ export async function forEachHistory(
     range?: {
         from: string;
         to: string;
-    }
+    },
+    service: HistoryServiceFilter = "all"
 ): Promise<void> {
     const db = await getDatabase();
 
@@ -141,21 +174,23 @@ export async function forEachHistory(
     let cursor = await index.openCursor(keyRange, "prev");
 
     while (cursor) {
-        visitor(cursor.value);
+        if (isFrom(cursor.value, service)) visitor(cursor.value);
         cursor = await cursor.continue();
     }
 
     await tx.done;
 }
 
-export async function getHistoryBounds(): Promise<DateRange | null> {
+export async function getHistoryBounds(
+    service: HistoryServiceFilter = "all"
+): Promise<DateRange | null> {
     const db = await getDatabase();
     const tx = db.transaction("history", "readonly");
     const index = tx.store.index("by-played-at");
 
     async function readDay(direction: "next" | "prev") {
         let cursor = await index.openCursor(undefined, direction);
-        while (cursor && cursor.value.msPlayed <= 0) {
+        while (cursor && (cursor.value.msPlayed <= 0 || !isFrom(cursor.value, service))) {
             cursor = await cursor.continue();
         }
         return cursor ? localDay(new Date(cursor.value.playedAt)) : null;
@@ -180,6 +215,7 @@ export interface HistoryPageResult {
 // A page can exceed the target size so every visible daily total is final.
 export async function readHistoryPage(
     range: DateRange,
+    service: HistoryServiceFilter,
     search: string,
     before: string | null,
     signal: AbortSignal
@@ -203,9 +239,9 @@ export async function readHistoryPage(
             let cursor = await index.openCursor(keys, "prev");
             while (cursor && !signal.aborted) {
                 const item = cursor.value;
-                if (item.msPlayed > 0 && (!query ||
+                if (item.msPlayed > 0 && isFrom(item, service) && (!query ||
                     item.trackName.toLowerCase().includes(query) ||
-                    item.artistName.toLowerCase().includes(query) ||
+                    item.artistName?.toLowerCase().includes(query) ||
                     item.albumName?.toLowerCase().includes(query))) {
                     const date = localDay(new Date(item.playedAt));
                     let day: HistoryDay | undefined = days.at(-1);

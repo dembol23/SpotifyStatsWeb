@@ -2,26 +2,41 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { DSCard, DSSearchField, DSTypography } from "../../design-system";
 import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
+import { HistoryServiceSelector } from "../../components/HistoryServiceSelector/HistoryServiceSelector";
 import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
 import type { AnalyticsPeriod, DateRange } from "../../types/analytics";
-import { isValidRange, resolveDateRange } from "../../utils/analyticsRange";
+import type { HistoryServiceFilter } from "../../types/history";
+import { clampRange, isValidRange, resolveDateRange } from "../../utils/analyticsRange";
 import { HistoryFeed, HistorySkeleton } from "./HistoryFeed";
 
-function readPeriod(params: URLSearchParams, bounds: DateRange): AnalyticsPeriod | null {
+function readPeriod(
+    params: URLSearchParams,
+    bounds: DateRange,
+    service: HistoryServiceFilter
+): AnalyticsPeriod | null {
     const day = params.get("day");
     const from = day ?? params.get("from");
     const to = day ?? params.get("to");
     if (from !== null || to !== null) {
-        return from && to && isValidRange({ from, to }, bounds) ? { from, to } : null;
+        if (!from || !to) return null;
+        // One service may cover only a part of the chosen dates.
+        if (service !== "all") return clampRange({ from, to }, bounds);
+        return isValidRange({ from, to }, bounds) ? { from, to } : null;
     }
     const key = params.get("period");
     return key === "week" || key === "month" || key === "halfYear" || key === "year"
         ? key : "all";
 }
 
+function readService(params: URLSearchParams): HistoryServiceFilter {
+    const service = params.get("service");
+    return service === "spotify" || service === "apple" ? service : "all";
+}
+
 export function HistoryPage() {
-    const { bounds, boundsError } = useAnalyticsPeriod();
     const [params, setParams] = useSearchParams();
+    const selectedService = readService(params);
+    const { bounds, boundsError, service, services } = useAnalyticsPeriod(selectedService);
     const [input, setInput] = useState("");
     const [search, setSearch] = useState("");
 
@@ -42,13 +57,20 @@ export function HistoryPage() {
         setParams(next);
     }
 
+    function changeService(service: HistoryServiceFilter) {
+        const next = new URLSearchParams(params);
+        if (service === "all") next.delete("service");
+        else next.set("service", service);
+        setParams(next);
+    }
+
     function reset() {
         setInput("");
         setSearch("");
-        changePeriod("all");
+        setParams({});
     }
 
-    const period = bounds ? readPeriod(params, bounds) : "all";
+    const period = bounds ? readPeriod(params, bounds, service) : "all";
     const range = bounds && period ? resolveDateRange(period, bounds) : null;
 
     return (
@@ -57,6 +79,12 @@ export function HistoryPage() {
                 <DSTypography variant="largeTitle" as="h1">History</DSTypography>
                 <DSTypography color="secondary">Explore your imported listening history.</DSTypography>
             </header>
+            <HistoryServiceSelector
+                services={services}
+                value={selectedService}
+                onChange={changeService}
+            />
+
             {boundsError ? <p role="alert" className="text-danger">{boundsError}</p> :
                 bounds === undefined ? <HistorySkeleton /> :
                 bounds === null ? (
@@ -82,8 +110,9 @@ export function HistoryPage() {
                             onChange={event => setInput(event.target.value)}
                             onClear={() => { setInput(""); setSearch(""); }}
                         />
-                        <HistoryFeed key={JSON.stringify([range.from, range.to, search])}
-                            range={range} search={search} onReset={reset} />
+                        <HistoryFeed key={JSON.stringify([range.from, range.to, service, search])}
+                            range={range} service={service} showService={services.length > 1}
+                            search={search} onReset={reset} />
                     </>
                 )}
         </div>

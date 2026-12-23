@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayCount, isValidRange, resolveDateRange, toIndexRange } from "../src/utils/analyticsRange.ts";
+import { dayCount, clampRange, isValidRange, resolveDateRange, toIndexRange } from "../src/utils/analyticsRange.ts";
 
 const bounds = { from: "2020-06-01", to: "2024-08-31" };
 
@@ -39,4 +39,11 @@ test("end is exclusive local midnight on the next day, even across DST", () => {
             to: new Date(2026, month, day + 1).toISOString(),
         });
     }
+});
+
+test("a range is cut to the days that a service covers", () => {
+    const bounds = { from: "2024-01-01", to: "2024-06-30" };
+    assert.deepEqual(clampRange({ from: "2023-05-01", to: "2024-02-01" }, bounds), { from: "2024-01-01", to: "2024-02-01" });
+    assert.equal(clampRange({ from: "2023-01-01", to: "2023-02-01" }, bounds), null);
+    assert.equal(clampRange({ from: "nonsense", to: "2024-02-01" }, bounds), null);
 });

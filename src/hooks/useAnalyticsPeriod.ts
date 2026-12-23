@@ -1,25 +1,45 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AnalyticsPeriod, DateRange } from "../types/analytics";
-import { getHistoryBounds } from "../services/history/historyRepository";
-import { resolveDateRange } from "../utils/analyticsRange";
+import type { HistoryService, HistoryServiceFilter } from "../types/history";
+import { getHistoryBounds, getSavedServices } from "../services/history/historyRepository";
+import { clampRange, resolveDateRange } from "../utils/analyticsRange";
 
-export function useAnalyticsPeriod() {
-    const [bounds, setBounds] = useState<DateRange | null>();
+interface Loaded {
+    service: HistoryServiceFilter;
+    services: HistoryService[];
+    bounds: DateRange | null;
+}
+
+export function useAnalyticsPeriod(selectedService: HistoryServiceFilter = "all") {
+    // Kept together, so a date range is never used with the other service's plays.
+    const [loaded, setLoaded] = useState<Loaded>();
     const [boundsError, setBoundsError] = useState<string | null>(null);
-    const [period, setPeriod] = useState<AnalyticsPeriod>("all");
+    const [selectedPeriod, setPeriod] = useState<AnalyticsPeriod>("all");
 
     useEffect(() => {
         let active = true;
-        getHistoryBounds().then(result => {
-            if (active) setBounds(result);
+        getSavedServices().then(async services => {
+            // Without both services there is no filter, so an old link can't hide plays.
+            const service = services.length > 1 ? selectedService : "all";
+            const bounds = await getHistoryBounds(service);
+            if (active) setLoaded({ service, services, bounds });
         }).catch(() => {
             if (active) setBoundsError("Could not read the listening history.");
         });
         return () => { active = false; };
-    }, []);
+    }, [selectedService]);
+
+    const bounds = loaded?.bounds;
+    const service = loaded?.service ?? "all";
+    const services = loaded?.services ?? [];
+
+    // The other service may cover only a part of the custom dates, or none.
+    const period = useMemo(() => bounds && typeof selectedPeriod !== "string"
+        ? clampRange(selectedPeriod, bounds) ?? "all"
+        : selectedPeriod, [bounds, selectedPeriod]);
 
     const range = useMemo(() => bounds ? resolveDateRange(period, bounds) : bounds,
         [bounds, period]);
 
-    return { bounds, boundsError, period, setPeriod, range };
+    return { bounds, boundsError, period, setPeriod, range, service, services };
 }

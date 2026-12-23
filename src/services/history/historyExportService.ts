@@ -1,12 +1,12 @@
 import { localDay } from "../../utils/analyticsRange";
-import { toSpotifyEntry } from "./historyExportFormat";
+import { toExportEntry } from "./historyExportFormat";
 import { forEachHistory } from "./historyRepository";
 
 export async function exportHistory(): Promise<File> {
-    const entries: ReturnType<typeof toSpotifyEntry>[] = [];
+    const entries: ReturnType<typeof toExportEntry>[] = [];
 
     await forEachHistory(item => {
-        entries.push(toSpotifyEntry(item));
+        entries.push(toExportEntry(item));
     });
 
     return new File(

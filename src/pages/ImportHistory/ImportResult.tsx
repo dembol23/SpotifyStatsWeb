@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { CircleCheck, CircleMinus, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleMinus, TriangleAlert, UserRoundCheck } from "lucide-react";
 
 import { DSCard, DSTypography } from "../../design-system";
 import { formatDateRange } from "../../utils/formatDateRange";
@@ -11,6 +11,7 @@ import type {
 
 const statusIcons = {
     read: { icon: CircleCheck, className: "text-accent" },
+    artists: { icon: UserRoundCheck, className: "text-accent" },
     "no-music": { icon: CircleMinus, className: "text-secondary" },
     invalid: { icon: TriangleAlert, className: "text-danger" },
 };
@@ -20,6 +21,8 @@ function describeFile({ status, entries }: HistoryFileReport) {
         return `${entries.toLocaleString()} ${entries === 1 ? "entry" : "entries"}`;
     }
 
+    if (status === "artists") return "Artist names";
+
     return status === "no-music" ? "No music" : "Not a history file";
 }
 
@@ -27,13 +30,18 @@ function getTitle({ files, imported, duplicates }: HistoryImportResult) {
     if (imported > 0) return "History imported";
     if (duplicates > 0) return "This history was already saved";
 
+    if (files.some(file => file.status === "artists")) {
+        return "The Apple Music play history is missing";
+    }
+
     return files.every(file => file.status === "invalid")
-        ? "No Spotify history in these files"
+        ? "No listening history in these files"
         : "No music in these files";
 }
 
 export function ImportResult({ result }: { result: HistoryImportResult }) {
-    const { files, range, imported, duplicates, skipped } = result;
+    const { files, range, imported, duplicates, skipped, missingArtists } = result;
+    const hasArtistFile = files.some(file => file.status === "artists");
 
     const totals = [
         { label: "Added", value: imported },
@@ -68,8 +76,23 @@ export function ImportResult({ result }: { result: HistoryImportResult }) {
 
             {skipped > 0 && (
                 <DSTypography variant="footnote" color="secondary">
-                    Skipped entries are podcasts, audiobooks, videos without track details
-                    or incomplete records.
+                    Skipped entries are podcasts, audiobooks, videos, plays with no listening
+                    time or incomplete records.
+                </DSTypography>
+            )}
+
+            {missingArtists > 0 && (
+                <DSTypography variant="footnote" color="secondary">
+                    {hasArtistFile
+                        ? `Apple’s files don’t show who performed ${missingArtists.toLocaleString()} of these plays. They count everywhere except in the artist ranking.`
+                        : `${missingArtists.toLocaleString()} plays have no artist. To fill them in, import the play history again together with “Apple Music - Play History Daily Tracks.csv”.`}
+                </DSTypography>
+            )}
+
+            {hasArtistFile && imported + duplicates === 0 && (
+                <DSTypography color="secondary">
+                    This file only adds artist names. Import it together with
+                    “Apple Music Play Activity.csv”.
                 </DSTypography>
             )}
 

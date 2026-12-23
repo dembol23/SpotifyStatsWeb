@@ -60,12 +60,11 @@ test("the range covers all files, whatever their order", async () => {
     assert.deepEqual(range, { from: "2020-01-02", to: "2024-05-03" });
 });
 
-test("progress reports every finished file", async () => {
+test("progress is reported in bytes", async () => {
+    const files = [file("a.json", [song("2024-05-02T10:00:00Z")]), file("b.json", "{")];
     const steps = [];
-    await readHistoryFiles(
-        [file("a.json", [song("2024-05-02T10:00:00Z")]), file("b.json", "{")],
-        (done, total) => steps.push([done, total]),
-    );
+    await readHistoryFiles(files, (done, total) => steps.push([done, total]));
 
-    assert.deepEqual(steps, [[0, 2], [1, 2], [2, 2]]);
+    const total = files[0].size + files[1].size;
+    assert.deepEqual(steps, [[0, total], [files[0].size, total], [total, total]]);
 });
