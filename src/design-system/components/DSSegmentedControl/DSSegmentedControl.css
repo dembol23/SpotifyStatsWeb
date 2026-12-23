@@ -45,6 +45,20 @@
         box-shadow 150ms ease;
 }
 
+/* Reserves the width of the bold label, so selecting a segment moves nothing. */
+.ds-segment-label {
+    display: inline-grid;
+    justify-items: center;
+}
+
+.ds-segment-label::after {
+    content: attr(data-label);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+}
+
 .peer:not(:disabled) + .ds-segment:hover {
     color: var(--ds-text-primary);
 }

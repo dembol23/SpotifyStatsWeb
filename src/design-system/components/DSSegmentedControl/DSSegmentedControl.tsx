@@ -68,7 +68,12 @@ export function DSSegmentedControl<T extends string>({
                             </span>
                         )}
 
-                        {option.label}
+                        <span
+                            className="ds-segment-label"
+                            data-label={option.label}
+                        >
+                            {option.label}
+                        </span>
                     </span>
                 </label>
             ))}
