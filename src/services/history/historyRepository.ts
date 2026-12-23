@@ -4,7 +4,7 @@ import { openDB } from "idb";
 import type { DBSchema } from "idb";
 
 import type {
-    ListeningHistoryItem, HistoryQuery
+    ListeningHistoryItem,
 } from "../../types/history";
 
 interface HistoryDatabase extends DBSchema {
@@ -39,7 +39,8 @@ function getDatabase() {
 }
 
 export async function saveHistory(
-    items: ListeningHistoryItem[]
+    items: ListeningHistoryItem[],
+    onProgress?: (done: number, total: number) => void
 ) {
     if (items.length === 0) {
         throw new Error("No valid music history found");
@@ -51,7 +52,7 @@ export async function saveHistory(
 
     if (sources.size !== 1) {
         throw new Error(
-            "Import basic and extended history separately"
+            "These files mix account data and extended streaming history. Import one format at a time."
         );
     }
 
@@ -67,7 +68,7 @@ export async function saveHistory(
             existing.value.source !== items[0].source
         ) {
             throw new Error(
-                "Clear existing history before changing format"
+                "Your saved history comes from the other Spotify export. Delete it before importing this one."
             );
         }
 
@@ -75,12 +76,16 @@ export async function saveHistory(
 
         const batchSize = 1000;
 
+        onProgress?.(0, items.length);
+
         for (let i = 0; i < items.length; i += batchSize) {
             const batch = items.slice(i, i + batchSize);
 
             await Promise.all(
                 batch.map(item => store.put(item))
             );
+
+            onProgress?.(i + batch.length, items.length);
         }
 
         const after = await store.count();
@@ -110,64 +115,6 @@ export async function clearHistory(): Promise<void> {
     const db = await getDatabase();
 
     await db.clear("history");
-}
-
-export async function getHistory(
-    query: HistoryQuery = {}
-): Promise<ListeningHistoryItem[]> {
-    const db = await getDatabase();
-
-    const limit = query.limit ?? 100;
-    const search = query.search?.trim().toLowerCase();
-
-    if (!Number.isSafeInteger(limit) || limit <= 0) {
-        throw new Error("Invalid history limit");
-    }
-
-    const from = query.from
-        ? new Date(query.from).toISOString()
-        : undefined;
-
-    const to = query.to
-        ? new Date(query.to).toISOString()
-        : undefined;
-
-    let range: IDBKeyRange | undefined;
-
-    if (from && to) {
-        range = IDBKeyRange.bound(from, to, false, true);
-    } else if (from) {
-        range = IDBKeyRange.lowerBound(from);
-    } else if (to) {
-        range = IDBKeyRange.upperBound(to, true);
-    }
-
-    const tx = db.transaction("history", "readonly");
-    const index = tx.store.index("by-played-at");
-
-    let cursor = await index.openCursor(range, "prev");
-
-    const items: ListeningHistoryItem[] = [];
-
-    while (cursor && items.length < limit) {
-        const item = cursor.value;
-
-        const matchesSearch =
-            !search ||
-            item.trackName.toLowerCase().includes(search) ||
-            item.artistName.toLowerCase().includes(search) ||
-            item.albumName?.toLowerCase().includes(search);
-
-        if (matchesSearch) {
-            items.push(item);
-        }
-
-        cursor = await cursor.continue();
-    }
-
-    await tx.done;
-
-    return items;
 }
 
 export async function forEachHistory(

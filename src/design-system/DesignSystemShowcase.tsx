@@ -18,6 +18,8 @@ import {
     DSCard,
     DSTypography,
     DSSearchField,
+    DSDropzone,
+    DSProgressBar,
 } from "./index";
 
 type TimeRange = "day" | "week" | "month" | "year" | "all";
@@ -270,6 +272,23 @@ export function DesignSystemShowcase() {
                         disabled
                     />
                 </div>
+            </DSCard>
+
+            <DSCard padding="lg" className="space-y-6">
+                <DSTypography variant="title2" as="h2">
+                    Dropzone & Progress
+                </DSTypography>
+
+                <DSDropzone
+                    title="Drop files here"
+                    description="Example description"
+                    buttonLabel="Choose files"
+                    icon={<Upload size={32} />}
+                    multiple
+                    onFiles={() => undefined}
+                />
+
+                <DSProgressBar label="Example progress" value={60} max={100} />
             </DSCard>
         </section>
     );
