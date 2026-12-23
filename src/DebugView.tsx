@@ -1,7 +1,6 @@
 import { useSpotifyAuth } from "./hooks/useSpotifyAuth";
 import { RecentlyPlayedDebug } from "./components/RecentlyPlayedDebug";
 import { SpotifyUserDebug } from "./components/SpotifyUserDebug";
-import { HistoryImportDebug } from "./components/HistoryImportDebug";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
 
 function App() {
@@ -68,7 +67,6 @@ function App() {
 
             {isAuthenticated && <SpotifyUserDebug />}
 
-            <HistoryImportDebug />
             <div className="m-6 rounded-card bg-surface p-6">
                 <h2 className="text-[22px] font-bold">
                     Design System

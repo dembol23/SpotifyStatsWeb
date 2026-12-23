@@ -13,7 +13,7 @@ import { OverviewPage } from "./pages/Overview/OverviewPage";
 import { RankingsPage } from "./pages/Rankings/RankingsPage";
 import { StatisticsPage } from "./pages/Statistics/StatisticsPage";
 
-import { HistoryImportDebug } from "./components/HistoryImportDebug";
+import { ImportHistoryPage } from "./pages/ImportHistory/ImportHistoryPage";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
 
 import DebugView from "./DebugView";
@@ -43,7 +43,7 @@ function App() {
 
                     <Route
                         path="import-history"
-                        element={<HistoryImportDebug />}
+                        element={<ImportHistoryPage />}
                     />
 
                     <Route

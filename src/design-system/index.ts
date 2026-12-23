@@ -4,6 +4,8 @@ export { DSSegmentedControl } from "./components/DSSegmentedControl/DSSegmentedC
 export { DSSearchField } from "./components/DSSearchField/DSSearchField";
 export { DSTypography } from "./components/DSTypography/DSTypography";
 export { DSCard } from "./components/DSCard/DSCard";
+export { DSDropzone } from "./components/DSDropzone/DSDropzone";
+export { DSProgressBar } from "./components/DSProgressBar/DSProgressBar";
 
 export type {
     DSButtonProps,
