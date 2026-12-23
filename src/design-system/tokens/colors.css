@@ -25,10 +25,14 @@
     --ds-danger: #c62828;
     --ds-on-danger: #ffffff;
 
-    --ds-segment-track: #dfdfe4;
     --ds-segment-selected-top: #ffffff;
     --ds-segment-selected-bottom: #f5f5f7;
     --ds-segment-border: #d1d1d6;
+
+    /* Shared recessed finish: search field, select, segmented control, dates. */
+    --ds-field-background: #e5e5ea;
+    --ds-field-border: #d1d1d6;
+    --ds-field-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
 
     --ds-input-background: #f2f2f7;
     --ds-input-border: #d1d1d6;
@@ -57,10 +61,13 @@
     --ds-danger: #ff6961;
     --ds-on-danger: #000000;
 
-    --ds-segment-track: #111112;
     --ds-segment-selected-top: #323232;
     --ds-segment-selected-bottom: #222222;
     --ds-segment-border: #404040;
+
+    --ds-field-background: #111112;
+    --ds-field-border: #38383a;
+    --ds-field-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
 
     --ds-input-background: #111112;
     --ds-input-border: #38383a;

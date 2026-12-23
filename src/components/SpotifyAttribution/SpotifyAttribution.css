@@ -1,6 +1,18 @@
+/*
+ * Spotify's guidelines ask for the full logo, at least 70px wide, with clear
+ * space of half the icon height around it. The block padding covers the space
+ * above and below and keeps the link 44px tall.
+ */
 .spotify-attribution {
     display: inline-flex;
-    padding: 8px;
+    flex-shrink: 0;
+    padding-block: 9px;
+    border-radius: 4px;
+}
+
+.spotify-attribution:focus-visible {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 4px;
 }
 
 .spotify-attribution img {

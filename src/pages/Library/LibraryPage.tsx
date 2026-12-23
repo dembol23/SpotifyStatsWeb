@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Heart, Search } from "lucide-react";
-import { DSButton, DSCard, DSSegmentedControl, DSTypography } from "../../design-system";
+import { Heart } from "lucide-react";
+import { DSButton, DSCard, DSSearchField, DSSegmentedControl, DSSelect, DSTypography } from "../../design-system";
 import { SpotifyAttribution } from "../../components/SpotifyAttribution/SpotifyAttribution";
 import { SavedTracks } from "../../components/SavedTrack/SavedTrack";
 import { useSpotifyAuth } from "../../hooks/useSpotifyAuth";
@@ -9,6 +9,13 @@ import { selectTracks } from "./savedTracks";
 import type { Order } from "./savedTracks";
 
 type Layout = "list" | "grid";
+
+const sortOptions: { value: Order; label: string }[] = [
+    { value: "recent", label: "Recently added" },
+    { value: "oldest", label: "Oldest first" },
+    { value: "title", label: "Title A–Z" },
+    { value: "artist", label: "Artist A–Z" },
+];
 
 export function LibraryPage() {
     const { isAuthenticated, isLoading, login } = useSpotifyAuth();
@@ -58,21 +65,19 @@ function LikedSongs() {
             {(items.length > 0 || loading || (total !== null && offset !== null)) && (
                 <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-3">
-                        <label className="flex min-w-0 flex-[1_1_16rem] items-center gap-3 rounded-control bg-control px-3 focus-within:ring-2 focus-within:ring-accent">
-                            <Search size={18} aria-hidden="true" className="shrink-0 text-secondary" />
-                            <input type="search" aria-label="Search loaded songs, artists or albums"
-                                placeholder="Search songs, artists or albums" value={query}
-                                onChange={event => setQuery(event.target.value)}
-                                className="min-w-0 flex-1 bg-transparent py-3 outline-none" />
-                        </label>
-                        <select aria-label="Sort loaded songs" value={order}
-                            className="rounded-control bg-control px-3 py-3 text-sm text-primary"
-                            onChange={event => setOrder(event.target.value as Order)}>
-                            <option value="recent">Recently added</option>
-                            <option value="oldest">Oldest first</option>
-                            <option value="title">Title A–Z</option>
-                            <option value="artist">Artist A–Z</option>
-                        </select>
+                        <DSSearchField
+                            className="min-w-0 flex-[1_1_16rem]"
+                            label="Search loaded songs, artists or albums"
+                            placeholder="Search songs, artists or albums"
+                            value={query}
+                            onChange={event => setQuery(event.target.value)}
+                            onClear={() => setQuery("")}
+                        />
+                        <DSSelect<Order>
+                            accessibilityLabel="Sort loaded songs"
+                            options={sortOptions}
+                            value={order} onChange={setOrder}
+                        />
                         <DSSegmentedControl<Layout>
                             accessibilityLabel="Library layout"
                             options={[{ value: "list", label: "List" }, { value: "grid", label: "Grid" }]}

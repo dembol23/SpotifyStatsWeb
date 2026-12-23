@@ -18,6 +18,7 @@ import {
     DSCard,
     DSTypography,
     DSSearchField,
+    DSSelect,
     DSDropzone,
     DSProgressBar,
 } from "./index";
@@ -261,6 +262,18 @@ export function DesignSystemShowcase() {
                         placeholder="Search tracks or artists..."
                         value={search}
                         onChange={event => setSearch(event.target.value)}
+                        onClear={() => setSearch("")}
+                    />
+
+                    <DSSelect<RankingType>
+                        accessibilityLabel="Example select"
+                        options={[
+                            { value: "tracks", label: "Tracks" },
+                            { value: "artists", label: "Artists" },
+                            { value: "albums", label: "Albums" },
+                        ]}
+                        value={ranking}
+                        onChange={setRanking}
                     />
 
                     <DSTypography color="secondary">

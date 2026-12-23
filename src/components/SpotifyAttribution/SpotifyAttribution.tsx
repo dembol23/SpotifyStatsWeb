@@ -10,14 +10,18 @@ export function SpotifyAttribution() {
             className="spotify-attribution"
         >
             <img
-                src="/spotify-logo-black.svg"
+                src="/spotify-full-logo-black.png"
                 alt=""
+                width={480}
+                height={131}
                 className="spotify-logo-light"
             />
 
             <img
-                src="/spotify-logo-white.svg"
+                src="/spotify-full-logo-white.png"
                 alt=""
+                width={480}
+                height={131}
                 className="spotify-logo-dark"
             />
         </a>

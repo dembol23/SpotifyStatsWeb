@@ -2,7 +2,7 @@ import { useNavigate } from "react-router";
 import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 import { useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { DSCard, DSTypography } from "../../design-system";
+import { DSCard, DSSelect, DSTypography } from "../../design-system";
 import { availableYears, buildCalendar, duration, level } from "./calendar";
 import type { Activity } from "./calendar";
 import "./ActivityCalendar.css";
@@ -35,11 +35,12 @@ function LoadedCalendar({ activity }: { activity: Activity }) {
             <section aria-label="Annual listening activity" className="ac">
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <DSTypography variant="title2" as="h2">Listening calendar</DSTypography>
-                    <select className="rounded-control bg-control px-3 py-2 text-primary"
-                        aria-label="Calendar year" value={year}
-                        onChange={event => setSelected(Number(event.target.value))}>
-                        {years.map(y => <option key={y} value={y}>{y}</option>)}
-                    </select>
+                    <DSSelect
+                        accessibilityLabel="Calendar year"
+                        options={years.map(y => ({ value: String(y), label: String(y) }))}
+                        value={String(year)}
+                        onChange={value => setSelected(Number(value))}
+                    />
                 </header>
                 <YearGrid key={year} activity={activity} year={year} />
             </section>
@@ -125,7 +126,7 @@ function CalendarSkeleton() {
             <div aria-hidden="true" className="space-y-5">
                 <div className="flex items-center justify-between gap-3">
                     <DSTypography variant="title2" as="h2">Listening calendar</DSTypography>
-                    <DSSkeleton className="h-10 w-20" />
+                    <DSSkeleton className="h-11 w-24" />
                 </div>
                 <DSSkeleton className="h-36 w-full" />
                 <div className="flex flex-wrap gap-6">

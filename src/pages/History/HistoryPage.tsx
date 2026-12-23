@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Search, X } from "lucide-react";
-import { DSCard, DSTypography } from "../../design-system";
+import { DSCard, DSSearchField, DSTypography } from "../../design-system";
 import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
 import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
 import type { AnalyticsPeriod, DateRange } from "../../types/analytics";
@@ -76,19 +75,13 @@ export function HistoryPage() {
                     <>
                         <AnalyticsPeriodSelector bounds={bounds} range={range}
                             period={period} onChange={changePeriod} />
-                        <div className="flex items-center gap-3 rounded-control bg-control px-4 focus-within:ring-2 focus-within:ring-accent">
-                            <Search size={18} aria-hidden="true" className="shrink-0 text-secondary" />
-                            <input type="text" inputMode="search" aria-label="Search tracks, artists or albums"
-                                placeholder="Search tracks, artists or albums" value={input}
-                                className="min-w-0 flex-1 bg-transparent py-3 outline-none"
-                                onChange={event => setInput(event.target.value)} />
-                            {input && (
-                                <button type="button" aria-label="Clear search" className="p-2"
-                                    onClick={() => { setInput(""); setSearch(""); }}>
-                                    <X size={18} aria-hidden="true" />
-                                </button>
-                            )}
-                        </div>
+                        <DSSearchField
+                            label="Search tracks, artists or albums"
+                            placeholder="Search tracks, artists or albums"
+                            value={input}
+                            onChange={event => setInput(event.target.value)}
+                            onClear={() => { setInput(""); setSearch(""); }}
+                        />
                         <HistoryFeed key={JSON.stringify([range.from, range.to, search])}
                             range={range} search={search} onReset={reset} />
                     </>

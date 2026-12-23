@@ -39,7 +39,7 @@ export function AnalyticsPeriodSelector({ bounds, range, period, onChange, loadi
     return (
         <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-                <div className="min-w-0 max-w-full overflow-x-auto">
+                <div className="-m-1 min-w-0 max-w-[calc(100%+0.5rem)] overflow-x-auto">
                     <div className="flex w-max p-1">
                         <DSSegmentedControl<PeriodOption>
                             options={options}
