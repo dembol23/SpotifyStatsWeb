@@ -1,31 +1,27 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { DSButton, DSCard, DSTypography } from "../../design-system";
 import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 import { formatDateRange } from "../../utils/formatDateRange";
 
-import type { DateRange } from "../../types/analytics";
-
-export interface SavedHistory {
-    count: number;
-    range: DateRange | null;
-}
+import type { useSavedHistory } from "../../hooks/useSavedHistory";
 
 interface Props {
-    saved: SavedHistory | null;
-    hasError: boolean;
+    history: ReturnType<typeof useSavedHistory>;
     disabled: boolean;
-    isDeleting: boolean;
-    onDelete: () => Promise<void>;
+    actions?: ReactNode;
+    onDelete?: () => void;
+    children?: ReactNode;
 }
 
-export function SavedHistoryCard({
-    saved, hasError, disabled, isDeleting, onDelete,
-}: Props) {
+export function SavedHistoryCard({ history, disabled, actions, onDelete, children }: Props) {
+    const { saved, hasError, isDeleting, deleteFailed, remove } = history;
     const [isConfirming, setIsConfirming] = useState(false);
 
     async function confirmDelete() {
-        await onDelete();
+        onDelete?.();
+        await remove();
         setIsConfirming(false);
     }
 
@@ -65,6 +61,14 @@ export function SavedHistoryCard({
                 Clearing this site’s data in the browser also removes the history.
             </DSTypography>
 
+            {children}
+
+            {deleteFailed && (
+                <p role="alert" className="text-danger">
+                    The saved history could not be deleted. Try again.
+                </p>
+            )}
+
             {saved && saved.count > 0 && (
                 isConfirming ? (
                     <div role="group" aria-label="Confirm deletion" className="space-y-3">
@@ -96,14 +100,18 @@ export function SavedHistoryCard({
                         </div>
                     </div>
                 ) : (
-                    <DSButton
-                        size="sm"
-                        variant="secondary"
-                        disabled={disabled}
-                        onClick={() => setIsConfirming(true)}
-                    >
-                        Delete history…
-                    </DSButton>
+                    <div className="flex flex-wrap gap-2">
+                        {actions}
+
+                        <DSButton
+                            size="sm"
+                            variant="secondary"
+                            disabled={disabled}
+                            onClick={() => setIsConfirming(true)}
+                        >
+                            Delete history…
+                        </DSButton>
+                    </div>
                 )
             )}
         </DSCard>

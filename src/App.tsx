@@ -8,10 +8,10 @@ import {
 } from "react-router";
 
 import { AppLayout } from "./layouts/AppLayout";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { SpotifyCallbackPage } from "./pages/SpotifyCallbackPage";
 import { OverviewPage } from "./pages/Overview/OverviewPage";
 import { RankingsPage } from "./pages/Rankings/RankingsPage";
+import { SettingsPage } from "./pages/Settings/SettingsPage";
 import { StatisticsPage } from "./pages/Statistics/StatisticsPage";
 
 import { ImportHistoryPage } from "./pages/ImportHistory/ImportHistoryPage";
@@ -39,15 +39,7 @@ function App() {
                         element={<ImportHistoryPage />}
                     />
 
-                    <Route
-                        path="settings"
-                        element={
-                            <PlaceholderPage
-                                title="Settings"
-                                description="Manage your account and preferences."
-                            />
-                        }
-                    />
+                    <Route path="settings" element={<SettingsPage />} />
                 </Route>
 
                 <Route

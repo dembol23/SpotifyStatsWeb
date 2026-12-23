@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FileJson, X } from "lucide-react";
 
 import {
@@ -13,11 +13,10 @@ import {
 import { importHistory } from
     "../../services/history/historyImportService";
 
-import {
-    clearHistory,
-    getHistoryBounds,
-    getHistoryCount,
-} from "../../services/history/historyRepository";
+import { SavedHistoryCard } from
+    "../../components/SavedHistory/SavedHistoryCard";
+
+import { useSavedHistory } from "../../hooks/useSavedHistory";
 
 import type {
     HistoryImportProgress,
@@ -26,8 +25,6 @@ import type {
 
 import { ExportGuide } from "./ExportGuide";
 import { ImportResult } from "./ImportResult";
-import { SavedHistoryCard } from "./SavedHistoryCard";
-import type { SavedHistory } from "./SavedHistoryCard";
 
 function fileKey(file: File) {
     return [file.name, file.size, file.lastModified].join("|");
@@ -45,15 +42,6 @@ function describeProgress({ step, done, total }: HistoryImportProgress) {
         : `Saving entries: ${done.toLocaleString()} of ${total.toLocaleString()}`;
 }
 
-async function readSavedHistory(): Promise<SavedHistory> {
-    const [count, range] = await Promise.all([
-        getHistoryCount(),
-        getHistoryBounds(),
-    ]);
-
-    return { count, range };
-}
-
 export function ImportHistoryPage() {
     const [files, setFiles] = useState<File[]>([]);
     const [rejected, setRejected] = useState<string[]>([]);
@@ -61,36 +49,8 @@ export function ImportHistoryPage() {
     const [result, setResult] = useState<HistoryImportResult | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    const [saved, setSaved] = useState<SavedHistory | null>(null);
-    const [savedError, setSavedError] = useState(false);
-    const [isDeleting, setIsDeleting] = useState(false);
-
+    const history = useSavedHistory();
     const isImporting = progress !== null;
-
-    useEffect(() => {
-        let active = true;
-
-        readSavedHistory()
-            .then(value => {
-                if (active) setSaved(value);
-            })
-            .catch(() => {
-                if (active) setSavedError(true);
-            });
-
-        return () => {
-            active = false;
-        };
-    }, []);
-
-    async function refreshSaved() {
-        try {
-            setSaved(await readSavedHistory());
-            setSavedError(false);
-        } catch {
-            setSavedError(true);
-        }
-    }
 
     function addFiles(added: File[]) {
         const json = added.filter(file => /\.json$/i.test(file.name));
@@ -118,7 +78,7 @@ export function ImportHistoryPage() {
         try {
             setResult(await importHistory(files, setProgress));
             setFiles([]);
-            await refreshSaved();
+            await history.refresh();
         } catch (error) {
             setError(
                 error instanceof Error
@@ -127,21 +87,6 @@ export function ImportHistoryPage() {
             );
         } finally {
             setProgress(null);
-        }
-    }
-
-    async function handleDelete() {
-        setIsDeleting(true);
-        setError(null);
-
-        try {
-            await clearHistory();
-            setResult(null);
-            await refreshSaved();
-        } catch {
-            setError("The saved history could not be deleted. Try again.");
-        } finally {
-            setIsDeleting(false);
         }
     }
 
@@ -168,7 +113,7 @@ export function ImportHistoryPage() {
                             icon={<FileJson size={32} strokeWidth={1.5} />}
                             accept=".json,application/json"
                             multiple
-                            disabled={isImporting || isDeleting}
+                            disabled={isImporting || history.isDeleting}
                             onFiles={addFiles}
                         />
 
@@ -223,7 +168,7 @@ export function ImportHistoryPage() {
                                 <DSButton
                                     fullWidth
                                     isLoading={isImporting}
-                                    disabled={isDeleting}
+                                    disabled={history.isDeleting}
                                     onClick={handleImport}
                                 >
                                     {isImporting
@@ -250,11 +195,12 @@ export function ImportHistoryPage() {
                 </div>
 
                 <SavedHistoryCard
-                    saved={saved}
-                    hasError={savedError}
+                    history={history}
                     disabled={isImporting}
-                    isDeleting={isDeleting}
-                    onDelete={handleDelete}
+                    onDelete={() => {
+                        setResult(null);
+                        setError(null);
+                    }}
                 />
             </div>
 
