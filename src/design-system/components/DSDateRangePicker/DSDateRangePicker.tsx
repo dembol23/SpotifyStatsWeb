@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { DateRange } from "../../../types/analytics";
 import { dayCount, isValidRange } from "../../../utils/analyticsRange";
+import { DSButton } from "../DSButton/DSButton";
 import "./DSDateRangePicker.css";
 
 interface Props {
@@ -39,8 +40,8 @@ export function DSDateRangePicker({ bounds, value, onApply, onCancel }: Props) {
                         : "Choose two dates within your history."}
             </span>
             <div className="flex gap-2">
-                <button type="button" onClick={onCancel}>Cancel</button>
-                <button type="submit" disabled={!valid}>Apply</button>
+                <DSButton variant="ghost" onClick={onCancel}>Cancel</DSButton>
+                <DSButton type="submit" disabled={!valid}>Apply</DSButton>
             </div>
         </form>
     );

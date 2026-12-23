@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { Music } from "lucide-react";
-import { DSCard, DSTypography } from "../../design-system";
+import { DSButton, DSCard, DSTypography } from "../../design-system";
 import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 import { readHistoryPage } from "../../services/history/historyRepository";
 import type { HistoryDay } from "../../services/history/historyRepository";
@@ -159,9 +159,9 @@ export function HistoryFeed({ range: { from, to }, search, onReset }: Props) {
                 </div>
             )}
             {status === "ready" && before && (
-                <button ref={trigger} className="w-full rounded-control bg-control py-3" onClick={loadMore}>
+                <DSButton ref={trigger} variant="secondary" fullWidth onClick={loadMore}>
                     Load older plays
-                </button>
+                </DSButton>
             )}
         </div>
     );

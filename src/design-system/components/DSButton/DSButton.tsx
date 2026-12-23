@@ -1,5 +1,5 @@
 import type {
-    ComponentPropsWithoutRef,
+    ComponentPropsWithRef,
     ReactNode,
 } from "react";
 
@@ -21,7 +21,7 @@ const iconSizeStyles = {
 };
 
 export interface DSButtonProps
-    extends ComponentPropsWithoutRef<"button"> {
+    extends ComponentPropsWithRef<"button"> {
     variant?: DSButtonVariant;
     size?: DSButtonSize;
     isLoading?: boolean;
@@ -34,12 +34,11 @@ export interface DSButtonProps
 const variantStyles: Record<DSButtonVariant, string> = {
     primary: "ds-button-primary",
 
-    secondary: "bg-control text-primary hover:opacity-80",
+    secondary: "ds-button-secondary",
 
     ghost: "bg-transparent text-primary hover:bg-control",
 
-    destructive:
-        "bg-danger text-on-danger hover:brightness-95",
+    destructive: "ds-button-destructive",
 };
 
 const sizeStyles: Record<DSButtonSize, string> = {

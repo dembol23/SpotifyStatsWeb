@@ -41,12 +41,72 @@
     transform: translateY(1px);
 }
 
+/* Same raised finish as the selected segment in DSSegmentedControl. */
+.ds-button-secondary {
+    --ds-button-border: var(--ds-segment-border);
+
+    background: linear-gradient(
+        180deg,
+        var(--ds-segment-selected-top),
+        var(--ds-segment-selected-bottom)
+    );
+
+    color: var(--ds-text-primary);
+}
+
+.ds-button-destructive {
+    --ds-button-border: color-mix(in srgb, var(--ds-danger) 80%, black);
+
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--ds-danger) 92%, white),
+        var(--ds-danger)
+    );
+
+    color: var(--ds-on-danger);
+}
+
+.ds-button-secondary,
+.ds-button-destructive {
+    box-shadow:
+        inset 0 0.5px 1px rgba(255, 255, 255, 0.15),
+        0 1px 3px rgba(0, 0, 0, 0.18),
+        0 0 0 1px var(--ds-button-border);
+
+    transition:
+        filter 150ms ease,
+        box-shadow 150ms ease,
+        transform 100ms ease;
+}
+
+.ds-button-secondary:hover:not(:disabled),
+.ds-button-destructive:hover:not(:disabled) {
+    filter: brightness(0.96);
+}
+
+:root[data-theme="dark"] .ds-button-secondary:hover:not(:disabled) {
+    filter: brightness(1.2);
+}
+
+.ds-button-secondary:active:not(:disabled),
+.ds-button-destructive:active:not(:disabled) {
+    box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, 0.2),
+        0 0 0 1px var(--ds-button-border);
+
+    transform: translateY(1px);
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .ds-button-primary {
+    .ds-button-primary,
+    .ds-button-secondary,
+    .ds-button-destructive {
         transition: none;
     }
 
-    .ds-button-primary:active:not(:disabled) {
+    .ds-button-primary:active:not(:disabled),
+    .ds-button-secondary:active:not(:disabled),
+    .ds-button-destructive:active:not(:disabled) {
         transform: none;
     }
 }
