@@ -7,6 +7,7 @@ export const spotifyConfig = {
     apiUrl: "https://api.spotify.com/v1",
 
     scopes: [
+        "user-library-read",
         "user-read-private",
         "user-read-recently-played",
         "user-top-read",

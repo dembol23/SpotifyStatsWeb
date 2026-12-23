@@ -81,3 +81,8 @@ export interface SpotifyPagingResponse<T> {
     next: string | null;
     previous: string | null;
 }
+
+export interface SpotifySavedTrack {
+    added_at: string | null;
+    track: (SpotifyTrack & { is_local?: boolean }) | null;
+}

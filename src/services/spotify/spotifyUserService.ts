@@ -3,6 +3,7 @@ import { spotifyGet } from "./spotifyApiClient";
 import type {
     SpotifyUser,
     SpotifyTrack,
+    SpotifySavedTrack,
     SpotifyTopArtist,
     SpotifyTimeRange,
     SpotifyPagingResponse,
@@ -27,5 +28,11 @@ export function getTopTracks(
 ) {
     return spotifyGet<SpotifyPagingResponse<SpotifyTrack>>(
         `/me/top/tracks?time_range=${timeRange}&limit=${limit}`
+    );
+}
+
+export function getSavedTracks(offset = 0, limit = 50) {
+    return spotifyGet<SpotifyPagingResponse<SpotifySavedTrack>>(
+        `/me/tracks?limit=${limit}&offset=${offset}`
     );
 }

@@ -1,3 +1,4 @@
+import { LibraryPage } from "./pages/Library/LibraryPage";
 import { HistoryPage } from "./pages/History/HistoryPage";
 import {
     BrowserRouter,
@@ -31,15 +32,7 @@ function App() {
 
                     <Route path="history" element={<HistoryPage />} />
 
-                    <Route
-                        path="library"
-                        element={
-                            <PlaceholderPage
-                                title="Library"
-                                description="Your personal music archive."
-                            />
-                        }
-                    />
+                    <Route path="library" element={<LibraryPage />} />
 
                     <Route
                         path="import-history"
