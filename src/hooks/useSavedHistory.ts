@@ -6,6 +6,8 @@ import {
     getHistoryCount,
 } from "../services/history/historyRepository";
 
+import { clearArtwork } from "../services/spotify/artworkRepository";
+
 import type { DateRange } from "../types/analytics";
 
 interface SavedHistory {
@@ -58,7 +60,7 @@ export function useSavedHistory() {
         setDeleteFailed(false);
 
         try {
-            await clearHistory();
+            await Promise.all([clearHistory(), clearArtwork()]);
             await refresh();
         } catch {
             setDeleteFailed(true);

@@ -7,6 +7,20 @@ import {
 
 import { getSession } from "./spotifySessionStore";
 
+export class SpotifyRateLimitError extends Error {
+    retryAfter: number | null;
+
+    constructor(retryAfter: number | null) {
+        super(
+            retryAfter !== null
+                ? `Rate limit exceeded. Retry after ${retryAfter}s`
+                : "Spotify API rate limit or quota exceeded"
+        );
+
+        this.retryAfter = retryAfter;
+    }
+}
+
 async function request(
     endpoint: string,
     accessToken: string
@@ -44,13 +58,9 @@ export async function spotifyGet<T>(
     }
 
     if (response.status === 429) {
-        const retryAfter = response.headers.get("Retry-After");
+        const retryAfter = Number(response.headers.get("Retry-After"));
 
-        throw new Error(
-            retryAfter
-                ? `Rate limit exceeded. Retry after ${retryAfter}s`
-                : "Spotify API rate limit or quota exceeded"
-        );
+        throw new SpotifyRateLimitError(retryAfter > 0 ? retryAfter : null);
     }
 
     if (!response.ok) {

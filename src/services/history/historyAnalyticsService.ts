@@ -160,16 +160,23 @@ export async function getHistoryRankings(
                 break;
         }
 
+        // Local files have a URI too, but Spotify has no artwork for them.
+        const trackUri = item.spotifyUri?.startsWith("spotify:track:")
+            ? item.spotifyUri
+            : undefined;
+
         const existing = groups.get(id);
 
         if (existing) {
             existing.playCount++;
             existing.totalListeningMs += item.msPlayed;
+            existing.trackUri ??= trackUri;
         } else {
             groups.set(id, {
                 id,
                 name,
                 subtitle,
+                trackUri,
                 playCount: 1,
                 totalListeningMs: item.msPlayed,
             });

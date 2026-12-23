@@ -1,10 +1,11 @@
 import { RankingList } from "../../components/RankingList/RankingList";
 import { RankingLeader } from "../../components/RankingList/RankingLeader";
+import { RankingArtwork } from "../../components/RankingList/RankingArtwork";
+import { SpotifyAttribution } from "../../components/SpotifyAttribution/SpotifyAttribution";
 import { AnalyticsResults } from "../../components/AnalyticsResults/AnalyticsResults";
 import { useAnalyticsPeriod } from "../../hooks/useAnalyticsPeriod";
 import { AnalyticsPeriodSelector } from "../../components/AnalyticsPeriodSelector/AnalyticsPeriodSelector";
 import { useEffect, useState } from "react";
-import { Music, UserRound, Disc3 } from "lucide-react";
 
 import {
     DSCard,
@@ -12,6 +13,7 @@ import {
     DSSegmentedControl,
     DSButton,
 } from "../../design-system";
+import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 
 import { getHistoryRankings } from
     "../../services/history/historyAnalyticsService";
@@ -23,18 +25,16 @@ import type {
     AnalyticsPeriod,
     DateRange,
     RankingType,
+    RankingItem,
     RankingMetric,
     HistoryRankings,
 } from "../../types/analytics";
 
 import { SpotifyRankings } from "./SpotifyRankings";
 import { useSpotifyAuth } from "../../hooks/useSpotifyAuth";
+import { useRankingArtwork } from "../../hooks/useRankingArtwork";
 
-const rankingIcons = {
-    tracks: Music,
-    artists: UserRound,
-    albums: Disc3,
-};
+const noItems: RankingItem[] = [];
 
 function ImportedRankings() {
     const [type, setType] =
@@ -104,11 +104,17 @@ function ImportedRankings() {
         ? metric === "plays"
             ? rankings.byPlays
             : rankings.byDuration
-        : [];
+        : noItems;
 
     const topItem = items[0];
 
-    const Icon = rankingIcons[type];
+    const { isAuthenticated, isLoading: isConnecting, login } = useSpotifyAuth();
+    const artwork = useRankingArtwork(type, items, isAuthenticated);
+
+    // Basic exports have no track IDs, so connecting Spotify can't add images.
+    const hasTrackIds = items.some(item => item.trackUri);
+    const hasArtwork = items.some(item => artwork.has(item.id));
+    const topArtwork = topItem && artwork.get(topItem.id);
 
     return (
         <div className="space-y-6">
@@ -165,7 +171,27 @@ function ImportedRankings() {
                     )}
 
                     {(loading || topItem) && (
-                        <RankingLeader loading={loading} showSubtitle={type !== "artists"}>
+                        <RankingLeader
+                            loading={loading}
+                            showSubtitle={type !== "artists"}
+                            artwork={isAuthenticated && (
+                                topArtwork ? (
+                                    <a
+                                        href={topArtwork.spotifyUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`${topItem.name} – Open in Spotify`}
+                                        className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                    >
+                                        <RankingArtwork type={type} imageUrl={topArtwork.imageUrl} size="lg" />
+                                    </a>
+                                ) : loading ? (
+                                    <DSSkeleton className="size-28 shrink-0 sm:size-36" />
+                                ) : hasTrackIds && (
+                                    <RankingArtwork type={type} imageUrl={undefined} size="lg" />
+                                )
+                            )}
+                        >
                             {topItem && (
                                 <>
                                     <DSTypography variant="largeTitle">
@@ -195,6 +221,23 @@ function ImportedRankings() {
                         </RankingLeader>
                     )}
 
+                    {!isAuthenticated && hasTrackIds && (
+                        <div className="flex flex-wrap items-center gap-3">
+                            <DSButton
+                                size="sm"
+                                variant="secondary"
+                                isLoading={isConnecting}
+                                onClick={login}
+                            >
+                                Connect Spotify
+                            </DSButton>
+
+                            <DSTypography variant="footnote" color="secondary">
+                                Connect to see album covers and artist photos here.
+                            </DSTypography>
+                        </div>
+                    )}
+
                     {(loading || items.length > 0) && (
                         <RankingList source="imported" loading={loading} showSubtitle={type !== "artists"}>
                             {items.map((item, index) => {
@@ -206,11 +249,10 @@ function ImportedRankings() {
                                     ? items[0].playCount
                                     : items[0].totalListeningMs;
 
-                                return (
-                                    <li
-                                        key={item.id}
-                                        className="flex items-center gap-3 p-4"
-                                    >
+                                const image = artwork.get(item.id);
+
+                                const content = (
+                                    <>
                                         <DSTypography
                                             tabular
                                             color="secondary"
@@ -219,13 +261,7 @@ function ImportedRankings() {
                                             {index + 1}
                                         </DSTypography>
 
-                                        <div className="flex size-11 shrink-0 items-center justify-center rounded-artwork bg-control">
-                                            <Icon
-                                                size={20}
-                                                aria-hidden="true"
-                                                className="text-secondary"
-                                            />
-                                        </div>
+                                        <RankingArtwork type={type} imageUrl={image?.imageUrl} />
 
                                         <div className="min-w-0 flex-1">
                                             <DSTypography
@@ -282,6 +318,31 @@ function ImportedRankings() {
                                                     )}
                                             </DSTypography>
                                         </div>
+                                    </>
+                                );
+
+                                return (
+                                    <li key={item.id}>
+                                        {image ? (
+                                            <a
+                                                href={image.spotifyUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="
+                                                    flex items-center gap-3 p-4
+                                                    rounded-control hover:bg-control/40
+                                                    focus-visible:outline-2
+                                                    focus-visible:outline-accent
+                                                "
+                                            >
+                                                {content}
+                                                <span className="sr-only">Open in Spotify</span>
+                                            </a>
+                                        ) : (
+                                            <div className="flex items-center gap-3 p-4">
+                                                {content}
+                                            </div>
+                                        )}
                                     </li>
                                 );
                             })}
@@ -294,8 +355,11 @@ function ImportedRankings() {
                             color="secondary"
                         >
                             Source: Imported listening history
+                            {hasArtwork && ". Images from Spotify."}
                         </DSTypography>
                     )}
+
+                    {hasArtwork && <SpotifyAttribution />}
                 </AnalyticsResults>
             )}
 

@@ -19,7 +19,7 @@ const themes = [
 const privacy = [
     {
         name: "Listening history",
-        details: "Stays in this browser. It is never uploaded or synced to other devices.",
+        details: "Stays in this browser. It is never uploaded or synced to other devices. While Spotify is connected, Rankings sends it the IDs of the tracks it needs images for.",
     },
     {
         name: "Spotify connection",

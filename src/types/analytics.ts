@@ -31,6 +31,7 @@ export interface RankingItem {
     id: string;
     name: string;
     subtitle?: string;
+    trackUri?: string;
     playCount: number;
     totalListeningMs: number;
 }
