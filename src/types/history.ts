@@ -11,9 +11,6 @@ export interface ListeningHistoryItem {
 
     trackName: string;
     artistName: string | null;
-    // Spotify credits every play to the album's artist. Apple lists everyone on
-    // the track, so this holds the artist whose album it is, when that is known.
-    leadArtist?: string | null;
     albumName: string | null;
     spotifyUri: string | null;
 

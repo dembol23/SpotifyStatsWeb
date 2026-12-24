@@ -1,5 +1,7 @@
 import type { DateRange } from "../../types/analytics";
 import { localDay, toIndexRange } from "../../utils/analyticsRange";
+import { createGrouping } from "./historyGrouping";
+import type { HistoryGrouping } from "./historyGrouping";
 import { openDB } from "idb";
 import type { DBSchema } from "idb";
 
@@ -63,6 +65,41 @@ export async function getSavedServices(): Promise<HistoryService[]> {
     if (apple > 0) services.push("apple");
 
     return services;
+}
+
+interface LoadedHistory {
+    items: ListeningHistoryItem[];
+    grouping: HistoryGrouping;
+}
+
+// Reading everything at once is much faster than stepping through a long history,
+// so it stays in memory. The count shows when another tab has changed it.
+let loaded: { count: number; history: Promise<LoadedHistory> } | null = null;
+
+async function loadHistory(): Promise<LoadedHistory> {
+    const db = await getDatabase();
+    const items = await db.getAllFromIndex("history", "by-played-at");
+
+    return { items, grouping: createGrouping(items) };
+}
+
+async function getLoadedHistory(): Promise<LoadedHistory> {
+    const count = await getHistoryCount();
+
+    if (loaded?.count !== count) {
+        const history = loadHistory();
+        loaded = { count, history };
+
+        history.catch(() => {
+            if (loaded?.history === history) loaded = null;
+        });
+    }
+
+    return loaded.history;
+}
+
+export async function getHistoryGrouping(): Promise<HistoryGrouping> {
+    return (await getLoadedHistory()).grouping;
 }
 
 export async function saveHistory(
@@ -134,6 +171,9 @@ export async function saveHistory(
         tx.done,
     ]);
 
+    // Adding missing artists changes the groups but not the number of entries.
+    loaded = null;
+
     return result;
 }
 
@@ -147,6 +187,7 @@ export async function clearHistory(): Promise<void> {
     const db = await getDatabase();
 
     await db.clear("history");
+    loaded = null;
 }
 
 export async function forEachHistory(
@@ -157,28 +198,16 @@ export async function forEachHistory(
     },
     service: HistoryServiceFilter = "all"
 ): Promise<void> {
-    const db = await getDatabase();
+    const { items } = await getLoadedHistory();
 
-    const tx = db.transaction("history", "readonly");
-    const index = tx.store.index("by-played-at");
+    // Newest first.
+    for (let index = items.length - 1; index >= 0; index--) {
+        const item = items[index];
 
-    const keyRange = range
-        ? IDBKeyRange.bound(
-            range.from,
-            range.to,
-            false,
-            true
-        )
-        : undefined;
-
-    let cursor = await index.openCursor(keyRange, "prev");
-
-    while (cursor) {
-        if (isFrom(cursor.value, service)) visitor(cursor.value);
-        cursor = await cursor.continue();
+        if (range && item.playedAt >= range.to) continue;
+        if (range && item.playedAt < range.from) break;
+        if (isFrom(item, service)) visitor(item);
     }
-
-    await tx.done;
 }
 
 export async function getHistoryBounds(

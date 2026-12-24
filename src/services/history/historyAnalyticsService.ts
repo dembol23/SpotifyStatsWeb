@@ -1,6 +1,6 @@
 import { dayCount, localDay, toIndexRange } from "../../utils/analyticsRange";
-import { albumKey, artistKey, mainArtist, trackKey } from "./historyGrouping";
-import { forEachHistory } from "./historyRepository";
+import { artistNames } from "./historyGrouping";
+import { forEachHistory, getHistoryGrouping } from "./historyRepository";
 
 import type {
     DateRange,
@@ -27,6 +27,7 @@ export async function getHistoryOverview(
     dates: DateRange | null,
     service: HistoryServiceFilter = "all"
 ): Promise<HistoryOverview> {
+    const { artistKey, trackKey } = await getHistoryGrouping();
     const monthly = dates !== null && dayCount(dates) > 62;
 
     const activity = new Map<string, number>();
@@ -119,6 +120,7 @@ export async function getHistoryRankings(
     type: RankingType,
     service: HistoryServiceFilter = "all"
 ): Promise<HistoryRankings> {
+    const { albumKey, artistKey, mainArtist, trackKey } = await getHistoryGrouping();
     const groups = new Map<string, RankingItem>();
 
     if (dates) await forEachHistory(item => {
@@ -162,6 +164,14 @@ export async function getHistoryRankings(
             existing.playCount++;
             existing.totalListeningMs += item.msPlayed;
             existing.trackUri ??= trackUri;
+
+            // Show everyone on the track when one of its plays lists them.
+            if (
+                type === "tracks" && item.artistName &&
+                artistNames(item.artistName).length > artistNames(existing.subtitle ?? "").length
+            ) {
+                existing.subtitle = item.artistName;
+            }
         } else {
             groups.set(id, {
                 id,

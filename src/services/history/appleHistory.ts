@@ -120,61 +120,16 @@ function createArtistLookup(plays: AppleSegment[], dailyTracks: AppleDailyTrack[
     };
 }
 
-// "A, B & C" gives "A", "A, B" and "A, B & C".
-function leadingNames(artist: string): string[] {
-    return [
-        ...Array.from(artist.matchAll(/, | & /g), match => artist.slice(0, match.index)),
-        artist,
-    ];
-}
-
-// Finds the name that most artist credits on an album begin with. An album with
-// a single credit says nothing about it, so duos keep their full name.
-function findLeadArtists(credits: Set<string>): Map<string, string> {
-    const counts = new Map<string, number>();
-
-    for (const credit of credits) {
-        for (const name of leadingNames(credit)) {
-            counts.set(name, (counts.get(name) ?? 0) + 1);
-        }
-    }
-
-    const leads = new Map<string, string>();
-
-    for (const credit of credits) {
-        const lead = leadingNames(credit).reduce((best, name) =>
-            counts.get(name)! >= counts.get(best)! ? name : best
-        );
-
-        if (counts.get(lead)! > 1) leads.set(credit, lead);
-    }
-
-    return leads;
-}
-
 export function createAppleHistory(
     segments: AppleSegment[],
     dailyTracks: AppleDailyTrack[]
 ): ListeningHistoryItem[] {
     const plays = joinResumedPlays(segments);
     const findArtist = createArtistLookup(plays, dailyTracks);
-    const credited = plays.map(play => ({ play, artistName: findArtist(play) }));
-    const credits = new Map<string, Set<string>>();
 
-    for (const { play, artistName } of credited) {
-        if (play.albumName && artistName) add(credits, play.albumName, artistName);
-    }
-
-    const leads = new Map(
-        Array.from(credits, ([album, artists]) => [album, findLeadArtists(artists)])
-    );
-
-    return credited.map(({ play, artistName }) => createAppleItem({
+    return plays.map(play => createAppleItem({
         trackName: play.trackName,
-        artistName,
-        leadArtist: play.albumName && artistName
-            ? leads.get(play.albumName)?.get(artistName) ?? null
-            : null,
+        artistName: findArtist(play),
         albumName: play.albumName,
         // Spotify saves when a play ended, so both histories do.
         playedAt: new Date(play.endedAt).toISOString(),

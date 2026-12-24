@@ -56,7 +56,6 @@ function parseAppleItem(
     return createAppleItem({
         trackName,
         artistName: getString(item.artistName),
-        leadArtist: getString(item.leadArtist),
         albumName: getString(item.albumName),
         playedAt,
         msPlayed,

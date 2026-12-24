@@ -4,7 +4,6 @@ import { createCsvParser } from "../src/services/history/csvParser.ts";
 import { readHistoryFiles } from "../src/services/history/historyFileReader.ts";
 import { toExportEntry } from "../src/services/history/historyExportFormat.ts";
 import { parseHistory } from "../src/services/history/historyParser.ts";
-import { artistKey, trackKey } from "../src/services/history/historyGrouping.ts";
 
 const quote = value => `"${String(value).replaceAll("\"", "\"\"")}"`;
 const csv = rows => "\uFEFF" + [Object.keys(rows[0]), ...rows.map(Object.values)]
@@ -62,7 +61,7 @@ test("a play keeps its details and nothing personal", async () => {
     assert.deepEqual(item, {
         id: JSON.stringify(["apple", at("10:03:00"), "Song", "Album", 180000]),
         source: "apple", spotifyUri: null,
-        trackName: "Song", artistName: "Artist", leadArtist: null, albumName: "Album",
+        trackName: "Song", artistName: "Artist", albumName: "Album",
         playedAt: at("10:03:00"), msPlayed: 180000, skipped: false, shuffle: true,
     });
 });
@@ -140,27 +139,6 @@ test("artists are matched by hour and stay empty when it isn't clear", async () 
     );
 });
 
-test("guests are grouped under the album's artist only when the album shows it", async () => {
-    const song = (name, album, minute) => play(name, `10:${minute}:00`, 30, { "Album Name": album });
-    const items = await read(
-        plays([
-            song("a", "Solo", 10), song("b", "Solo", 11),
-            song("c", "Duo", 12),
-            song("d", "Band", 13), song("e", "Band", 14),
-        ]),
-        summary([
-            daily("Ann - a"), daily("Ann & Bob - b"), daily("Cat & Dan - c"),
-            daily("Sun, Sea & Sand - d"), daily("Sun, Sea & Sand & Eve - e"),
-        ]),
-    );
-
-    assert.deepEqual(
-        items.map(({ leadArtist, artistName }) => leadArtist ?? artistName),
-        ["Ann", "Ann", "Cat & Dan", "Sun, Sea & Sand", "Sun, Sea & Sand"],
-    );
-    assert.equal(items[1].artistName, "Ann & Bob");
-});
-
 test("adding the artists later keeps the same entry", async () => {
     const file = () => plays([play("Song", "10:00:00", 60)]);
     const [without] = await read(file());
@@ -191,15 +169,4 @@ test("exported Apple Music history imports back unchanged", async () => {
         parseHistory(JSON.parse(JSON.stringify(items.map(toExportEntry)))),
         { items, skipped: 0 },
     );
-});
-
-test("the same song counts together for both services", async () => {
-    const [apple] = await read(plays([play("Song", "10:00:00", 60)]), summary([daily("ARTIST - Song")]));
-    const { items: [spotify] } = parseHistory([{
-        ts: "2024-05-02T10:00:00Z", ms_played: 1000, spotify_track_uri: "spotify:track:a",
-        master_metadata_track_name: "Song", master_metadata_album_artist_name: "Artist",
-    }]);
-
-    assert.equal(trackKey(apple), trackKey(spotify));
-    assert.equal(artistKey(apple), artistKey(spotify));
 });

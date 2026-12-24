@@ -10,7 +10,6 @@ export function toExportEntry(item: ListeningHistoryItem) {
             msPlayed: item.msPlayed,
             trackName: item.trackName,
             artistName: item.artistName,
-            leadArtist: item.leadArtist,
             albumName: item.albumName,
             skipped: item.skipped,
             shuffle: item.shuffle,
