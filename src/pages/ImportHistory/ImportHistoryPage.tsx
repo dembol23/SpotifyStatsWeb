@@ -23,6 +23,8 @@ import type {
     HistoryImportResult,
 } from "../../types/history";
 
+import { DemoNotice } from "../../components/DemoNotice/DemoNotice";
+import { isDemoMode } from "../../services/demo/demoMode";
 import { ExportGuide } from "./ExportGuide";
 import { ImportResult } from "./ImportResult";
 
@@ -103,7 +105,11 @@ export function ImportHistoryPage() {
                 </DSTypography>
             </header>
 
-            <div className="grid items-start gap-6 lg:grid-cols-3">
+            {isDemoMode() ? (
+                <DemoNotice action="Exit demo and import" leaveTo="/import-history">
+                    To add your own history, leave the demo first. The demo data will be removed.
+                </DemoNotice>
+            ) : <div className="grid items-start gap-6 lg:grid-cols-3">
                 <div className="min-w-0 lg:col-span-2">
                     <DSCard padding="lg" className="space-y-5">
                         <DSDropzone
@@ -202,7 +208,7 @@ export function ImportHistoryPage() {
                         setError(null);
                     }}
                 />
-            </div>
+            </div>}
 
             <ExportGuide />
         </div>

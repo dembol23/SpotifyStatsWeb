@@ -7,6 +7,8 @@ import {
 import type { Theme } from "../../design-system";
 
 import { version } from "../../../package.json";
+import { DemoNotice } from "../../components/DemoNotice/DemoNotice";
+import { isDemoMode } from "../../services/demo/demoMode";
 import { HistoryDataCard } from "./HistoryDataCard";
 import { SpotifyAccountCard } from "./SpotifyAccountCard";
 
@@ -46,7 +48,11 @@ export function SettingsPage() {
                 </DSTypography>
             </header>
 
-            <SpotifyAccountCard />
+            {isDemoMode() ? (
+                <DemoNotice action="Exit demo" leaveTo="/settings">
+                    Leave it to connect Spotify or manage your own listening history.
+                </DemoNotice>
+            ) : <SpotifyAccountCard />}
 
             <DSCard
                 padding="lg"
@@ -70,7 +76,7 @@ export function SettingsPage() {
                 />
             </DSCard>
 
-            <HistoryDataCard />
+            {!isDemoMode() && <HistoryDataCard />}
 
             <DSCard padding="lg" className="space-y-4">
                 <DSTypography variant="headline" as="h2">

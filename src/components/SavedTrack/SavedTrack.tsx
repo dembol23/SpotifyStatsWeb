@@ -28,11 +28,12 @@ function SavedTrack({ item, grid }: { item: SpotifySavedTrack; grid: boolean }) 
     const seconds = Math.floor(track.duration_ms / 1000);
     const saved = added_at ? new Date(added_at) : null;
 
-    return (
-        <a href={track.external_urls.spotify} target="_blank" rel="noopener noreferrer"
-            aria-label={`${track.name} by ${artists} – Open in Spotify`}
-            className={(grid ? "flex h-full flex-col gap-3" : "flex items-center gap-3 sm:gap-4") +
-                " min-w-0 p-4 hover:bg-control/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"}>
+    // Tracks in the demo don't exist on Spotify.
+    const url = track.external_urls.spotify;
+    const layout = (grid ? "flex h-full flex-col gap-3" : "flex items-center gap-3 sm:gap-4") + " min-w-0 p-4";
+
+    const content = (
+        <>
             <Cover key={image?.url} src={image?.url} grid={grid} />
             <div className="min-w-0 flex-1">
                 <DSTypography variant="headline" className="truncate">{track.name}</DSTypography>
@@ -55,8 +56,18 @@ function SavedTrack({ item, grid }: { item: SpotifySavedTrack; grid: boolean }) 
             )}
             <div className="flex items-center justify-between gap-2 text-sm tabular-nums text-secondary">
                 <span>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>
-                <ExternalLink size={16} aria-hidden="true" />
+                {url && <ExternalLink size={16} aria-hidden="true" />}
             </div>
+        </>
+    );
+
+    if (!url) return <div className={layout}>{content}</div>;
+
+    return (
+        <a href={url} target="_blank" rel="noopener noreferrer"
+            aria-label={`${track.name} by ${artists} – Open in Spotify`}
+            className={layout + " hover:bg-control/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"}>
+            {content}
         </a>
     );
 }

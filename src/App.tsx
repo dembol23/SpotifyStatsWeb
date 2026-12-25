@@ -9,6 +9,7 @@ import {
 
 import { AppLayout } from "./layouts/AppLayout";
 import { SpotifyCallbackPage } from "./pages/SpotifyCallbackPage";
+import { DemoPage } from "./pages/Demo/DemoPage";
 import { OverviewPage } from "./pages/Overview/OverviewPage";
 import { RankingsPage } from "./pages/Rankings/RankingsPage";
 import { SettingsPage } from "./pages/Settings/SettingsPage";
@@ -41,6 +42,8 @@ function App() {
 
                     <Route path="settings" element={<SettingsPage />} />
                 </Route>
+
+                <Route path="/demo" element={<DemoPage />} />
 
                 <Route
                     path="/callback"

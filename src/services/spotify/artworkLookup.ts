@@ -7,7 +7,7 @@ import type {
 
 export interface Artwork {
     imageUrl: string;
-    spotifyUrl: string;
+    spotifyUrl: string | null;
 }
 
 export interface TrackArtwork {

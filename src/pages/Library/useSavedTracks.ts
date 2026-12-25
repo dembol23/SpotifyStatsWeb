@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { createDemoLibrary } from "../../services/demo/demoLibrary";
+import { isDemoMode } from "../../services/demo/demoMode";
 import { getSavedTracks } from "../../services/spotify/spotifyUserService";
 import { appendPage } from "./savedTracks";
 import type { SpotifySavedTrack } from "../../types/spotify";
@@ -21,10 +23,17 @@ function errorMessage(error: unknown) {
     return "Could not load liked songs. Try again or reconnect Spotify to grant library access.";
 }
 
+function createInitialState(): State {
+    if (isDemoMode()) {
+        const items = createDemoLibrary(new Date());
+        return { items, total: items.length, unavailable: 0, offset: null, status: "ready", message: "" };
+    }
+
+    return { items: [], total: null, unavailable: 0, offset: 0, status: "loading", message: "" };
+}
+
 export function useSavedTracks() {
-    const [state, setState] = useState<State>({
-        items: [], total: null, unavailable: 0, offset: 0, status: "loading", message: "",
-    });
+    const [state, setState] = useState<State>(createInitialState);
     const { offset, status } = state;
 
     useEffect(() => {

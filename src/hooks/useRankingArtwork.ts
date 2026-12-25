@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { getDemoArtwork } from "../services/demo/demoArtwork";
+import { isDemoMode } from "../services/demo/demoMode";
 import { getRankingArtwork } from "../services/spotify/artworkService";
 
 import type { RankingItem, RankingType } from "../types/analytics";
@@ -12,10 +14,13 @@ export function useRankingArtwork(
     items: RankingItem[],
     enabled: boolean
 ): ReadonlyMap<string, Artwork> {
+    const isDemo = isDemoMode();
+    const demoArtwork = useMemo(() => isDemo ? getDemoArtwork(type, items) : null,
+        [isDemo, type, items]);
     const [loaded, setLoaded] = useState({ type, artwork: noArtwork });
 
     useEffect(() => {
-        if (!enabled || items.length === 0) return;
+        if (isDemo || !enabled || items.length === 0) return;
         let active = true;
 
         // Defer the request past React's development-only setup/cleanup cycle.
@@ -41,7 +46,9 @@ export function useRankingArtwork(
             active = false;
             window.clearTimeout(timer);
         };
-    }, [type, items, enabled]);
+    }, [type, items, enabled, isDemo]);
+
+    if (demoArtwork) return demoArtwork;
 
     return enabled && loaded.type === type ? loaded.artwork : noArtwork;
 }

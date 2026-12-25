@@ -12,6 +12,7 @@ import {
     DSTypography,
 } from "../../design-system";
 
+import { WelcomePage } from "../Welcome/WelcomePage";
 import { ListeningSummary } from "../../components/ListeningActivityChart/ListeningSummary";
 import { RecentActivity } from "../../components/RecentActivity/RecentActivity";
 
@@ -77,6 +78,9 @@ export function OverviewPage() {
         setError(null);
         setPeriod(value);
     }
+
+    // Nothing has been imported yet.
+    if (bounds === null) return <WelcomePage />;
 
     return (
         <div className="space-y-6">

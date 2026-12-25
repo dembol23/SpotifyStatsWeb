@@ -1,5 +1,6 @@
 import type { DateRange } from "../../types/analytics";
 import { localDay, toIndexRange } from "../../utils/analyticsRange";
+import { isDemoMode } from "../demo/demoMode";
 import { createGrouping } from "./historyGrouping";
 import type { HistoryGrouping } from "./historyGrouping";
 import { openDB } from "idb";
@@ -24,8 +25,9 @@ interface HistoryDatabase extends DBSchema {
 }
 
 function getDatabase() {
+    // The demo has its own database, so it can't touch the imported history.
     return openDB<HistoryDatabase>(
-        "spotify-stats",
+        isDemoMode() ? "spotify-stats-demo" : "spotify-stats",
         1,
         {
             upgrade(db) {

@@ -3,6 +3,7 @@ import { Heart } from "lucide-react";
 import { DSButton, DSCard, DSSearchField, DSSegmentedControl, DSSelect, DSTypography } from "../../design-system";
 import { SpotifyAttribution } from "../../components/SpotifyAttribution/SpotifyAttribution";
 import { SavedTracks } from "../../components/SavedTrack/SavedTrack";
+import { isDemoMode } from "../../services/demo/demoMode";
 import { useSpotifyAuth } from "../../hooks/useSpotifyAuth";
 import { useSavedTracks } from "./useSavedTracks";
 import { selectTracks } from "./savedTracks";
@@ -22,7 +23,7 @@ export function LibraryPage() {
     return (
         <div className="space-y-6">
             <DSTypography variant="largeTitle" as="h1">Library</DSTypography>
-            {isAuthenticated ? <LikedSongs /> : (
+            {isAuthenticated || isDemoMode() ? <LikedSongs /> : (
                 <DSCard padding="lg">
                     <DSTypography variant="title2" as="h2">Liked Songs</DSTypography>
                     <DSTypography color="secondary" className="mt-2">
@@ -60,7 +61,7 @@ function LikedSongs() {
                         </DSTypography>
                     </div>
                 </div>
-                <SpotifyAttribution />
+                {!isDemoMode() && <SpotifyAttribution />}
             </header>
             {(items.length > 0 || loading || (total !== null && offset !== null)) && (
                 <div className="space-y-3">

@@ -39,6 +39,12 @@ async function generateCodeChallenge(
 }
 
 export async function login(): Promise<void> {
+    if (!spotifyConfig.clientId || !spotifyConfig.redirectUri) {
+        throw new Error(
+            "Spotify is not set up. Add VITE_SPOTIFY_CLIENT_ID and VITE_SPOTIFY_REDIRECT_URI to .env.local."
+        );
+    }
+
     const verifier = generateRandomString();
     const state = generateRandomString();
 

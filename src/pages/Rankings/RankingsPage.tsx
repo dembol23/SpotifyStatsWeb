@@ -33,6 +33,7 @@ import type {
 import type { HistoryServiceFilter } from "../../types/history";
 
 import { SpotifyRankings } from "./SpotifyRankings";
+import { isDemoMode } from "../../services/demo/demoMode";
 import { useSpotifyAuth } from "../../hooks/useSpotifyAuth";
 import { useRankingArtwork } from "../../hooks/useRankingArtwork";
 
@@ -114,6 +115,7 @@ function ImportedRankings() {
 
     const { isAuthenticated, isLoading: isConnecting, login } = useSpotifyAuth();
     const artwork = useRankingArtwork(type, items, isAuthenticated);
+    const isDemo = isDemoMode();
 
     // Basic exports have no track IDs, so connecting Spotify can't add images.
     const hasTrackIds = items.some(item => item.trackUri);
@@ -184,8 +186,8 @@ function ImportedRankings() {
                         <RankingLeader
                             loading={loading}
                             showSubtitle={type !== "artists"}
-                            artwork={isAuthenticated && (
-                                topArtwork ? (
+                            artwork={(isAuthenticated || isDemo) && (
+                                topArtwork?.spotifyUrl ? (
                                     <a
                                         href={topArtwork.spotifyUrl}
                                         target="_blank"
@@ -197,8 +199,8 @@ function ImportedRankings() {
                                     </a>
                                 ) : loading ? (
                                     <DSSkeleton className="size-28 shrink-0 sm:size-36" />
-                                ) : hasTrackIds && (
-                                    <RankingArtwork type={type} imageUrl={undefined} size="lg" />
+                                ) : (topArtwork || hasTrackIds) && (
+                                    <RankingArtwork type={type} imageUrl={topArtwork?.imageUrl} size="lg" />
                                 )
                             )}
                         >
@@ -333,7 +335,7 @@ function ImportedRankings() {
 
                                 return (
                                     <li key={item.id}>
-                                        {image ? (
+                                        {image?.spotifyUrl ? (
                                             <a
                                                 href={image.spotifyUrl}
                                                 target="_blank"
@@ -364,12 +366,14 @@ function ImportedRankings() {
                             variant="footnote"
                             color="secondary"
                         >
-                            Source: Imported listening history
-                            {hasArtwork && ". Images from Spotify."}
+                            {isDemo
+                                ? "Source: Fictional demo data."
+                                : "Source: Imported listening history"}
+                            {hasArtwork && !isDemo && ". Images from Spotify."}
                         </DSTypography>
                     )}
 
-                    {hasArtwork && <SpotifyAttribution />}
+                    {hasArtwork && !isDemo && <SpotifyAttribution />}
                 </AnalyticsResults>
             )}
 
@@ -395,7 +399,7 @@ export function RankingsPage() {
                 Rankings
             </DSTypography>
 
-            <DSSegmentedControl<RankingSource>
+            {!isDemoMode() && <DSSegmentedControl<RankingSource>
                 options={[
                     {
                         value: "imported",
@@ -409,7 +413,7 @@ export function RankingsPage() {
                 value={source}
                 onChange={setSource}
                 accessibilityLabel="Ranking data source"
-            />
+            />}
 
             {source === "imported" ? (
                 <ImportedRankings />
