@@ -77,28 +77,6 @@ export function Sidebar() {
                     {renderItems(managementItems)}
                 </div>
             </nav>
-
-            {import.meta.env.DEV && (
-                <div className="mt-auto space-y-2 px-3">
-                    <p className="text-ds-caption text-secondary">
-                        DEVELOPMENT
-                    </p>
-
-                    <NavLink
-                        to="/design-system"
-                        className="block text-ds-footnote text-secondary hover:text-primary"
-                    >
-                        Design System
-                    </NavLink>
-
-                    <NavLink
-                        to="/debug"
-                        className="block text-ds-footnote text-secondary hover:text-primary"
-                    >
-                        Debug View
-                    </NavLink>
-                </div>
-            )}
         </aside>
     );
 }

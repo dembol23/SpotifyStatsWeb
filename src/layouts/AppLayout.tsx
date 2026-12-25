@@ -14,6 +14,8 @@ import {
     DSTypography,
 } from "../design-system";
 
+const headerStyle = "items-center gap-3 border-b border-separator/40 bg-glass py-3 backdrop-blur-xl";
+
 const pages = [...navigationItems, ...managementItems];
 
 export function AppLayout() {
@@ -29,7 +31,6 @@ export function AppLayout() {
         isLoading,
         error,
         login,
-        logout,
     } = useSpotifyAuth();
 
     return (
@@ -38,61 +39,34 @@ export function AppLayout() {
             <MobileHeader />
 
             <div className="min-w-0 flex-1">
-                <header
-                    className={`
-                        ${isDemoMode() ? "flex" : "hidden md:flex"} items-center
-                        justify-between gap-3
-                        border-b border-separator/40
-                        bg-glass px-4 py-3 md:px-6
-                        backdrop-blur-xl
-                    `}
-                >
-                    {isDemoMode() ? (
-                        <>
-                            <div className="flex min-w-0 items-center gap-3">
-                                <span className="shrink-0 rounded-full bg-accent/10 px-2.5 py-1 text-ds-footnote font-semibold text-primary">
-                                    Demo
-                                </span>
+                {isDemoMode() ? (
+                    <header className={`${headerStyle} flex justify-between px-4 md:px-6`}>
+                        <div className="flex min-w-0 items-center gap-3">
+                            <span className="shrink-0 rounded-full bg-accent/10 px-2.5 py-1 text-ds-footnote font-semibold text-primary">
+                                Demo
+                            </span>
 
-                                <DSTypography variant="footnote" color="secondary">
-                                    Fictional artists and made-up listening data.
-                                </DSTypography>
-                            </div>
-
-                            <DSButton size="sm" variant="secondary" className="shrink-0" onClick={() => leaveDemo()}>
-                                Exit demo
-                            </DSButton>
-                        </>
-                    ) : (
-                        <>
-                            <DSTypography color="secondary">
-                                Your music, in numbers.
+                            <DSTypography variant="footnote" color="secondary">
+                                Fictional artists and made-up listening data.
                             </DSTypography>
+                        </div>
 
-                            <div className="flex items-center gap-3">
-                                <DSTypography
-                                    variant="footnote"
-                                    color="secondary"
-                                >
-                                    {isAuthenticated
-                                        ? "Spotify connected"
-                                        : "Spotify disconnected"}
-                                </DSTypography>
+                        <DSButton size="sm" variant="secondary" className="shrink-0" onClick={() => leaveDemo()}>
+                            Exit demo
+                        </DSButton>
+                    </header>
+                ) : !isAuthenticated && (
+                    // Connected accounts are managed in Settings, so there is nothing to show here.
+                    <header className={`${headerStyle} hidden justify-end px-6 md:flex`}>
+                        <DSTypography variant="footnote" color="secondary">
+                            Spotify disconnected
+                        </DSTypography>
 
-                                <DSButton
-                                    size="sm"
-                                    variant="secondary"
-                                    disabled={isLoading}
-                                    onClick={isAuthenticated ? logout : login}
-                                >
-                                    {isAuthenticated
-                                        ? "Disconnect"
-                                        : "Connect Spotify"}
-                                </DSButton>
-                            </div>
-                        </>
-                    )}
-                </header>
+                        <DSButton size="sm" variant="secondary" disabled={isLoading} onClick={login}>
+                            Connect Spotify
+                        </DSButton>
+                    </header>
+                )}
 
                 <main className="mx-auto max-w-7xl p-4 pb-28 md:p-8">
                     {error && (
