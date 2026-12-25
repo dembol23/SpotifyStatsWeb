@@ -1,28 +1,11 @@
 import { NavLink } from "react-router";
 
+import { AudioLines } from "lucide-react";
+
 import {
-    AudioLines,
-    LayoutDashboard,
-    ChartNoAxesColumn,
-    Trophy,
-    History,
-    Library,
-    Upload,
-    Settings,
-} from "lucide-react";
-
-const navigationItems = [
-    { label: "Overview", path: "/", icon: LayoutDashboard },
-    { label: "Statistics", path: "/statistics", icon: ChartNoAxesColumn },
-    { label: "Rankings", path: "/rankings", icon: Trophy },
-    { label: "History", path: "/history", icon: History },
-    { label: "Library", path: "/library", icon: Library },
-];
-
-const managementItems = [
-    { label: "Import History", path: "/import-history", icon: Upload },
-    { label: "Settings", path: "/settings", icon: Settings },
-];
+    managementItems,
+    navigationItems,
+} from "../Navigation/navigationItems";
 
 export function Sidebar() {
     function renderItems(items: typeof navigationItems) {
@@ -52,12 +35,11 @@ export function Sidebar() {
     return (
         <aside
             className="
-                flex flex-col gap-6
-                border-b border-separator/40
+                sticky top-0 hidden
+                h-dvh w-60 shrink-0 flex-col gap-6
+                border-r border-separator/40
                 bg-glass p-4 backdrop-blur-xl
-                md:sticky md:top-0
-                md:h-dvh md:w-60 md:shrink-0
-                md:border-r md:border-b-0
+                md:flex
             "
         >
             <div className="flex items-center gap-3 px-2">
@@ -77,21 +59,18 @@ export function Sidebar() {
 
             <nav
                 aria-label="Main navigation"
-                className="
-                    flex gap-2 overflow-x-auto
-                    md:flex-col md:gap-6
-                "
+                className="flex flex-col gap-6"
             >
-                <div className="flex gap-1 md:flex-col">
-                    <p className="hidden px-3 pb-2 text-ds-footnote text-secondary md:block">
+                <div className="flex flex-col gap-1">
+                    <p className="px-3 pb-2 text-ds-footnote text-secondary">
                         Discover
                     </p>
 
                     {renderItems(navigationItems)}
                 </div>
 
-                <div className="flex gap-1 md:flex-col">
-                    <p className="hidden px-3 pb-2 text-ds-footnote text-secondary md:block">
+                <div className="flex flex-col gap-1">
+                    <p className="px-3 pb-2 text-ds-footnote text-secondary">
                         Management
                     </p>
 
@@ -100,7 +79,7 @@ export function Sidebar() {
             </nav>
 
             {import.meta.env.DEV && (
-                <div className="hidden mt-auto space-y-2 px-3 md:block">
+                <div className="mt-auto space-y-2 px-3">
                     <p className="text-ds-caption text-secondary">
                         DEVELOPMENT
                     </p>

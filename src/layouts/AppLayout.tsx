@@ -1,5 +1,7 @@
 import { Outlet } from "react-router";
 
+import { MobileHeader } from "../components/Navigation/MobileHeader";
+import { MobileTabBar } from "../components/Navigation/MobileTabBar";
 import { Sidebar } from "../components/Sidebar/Sidebar";
 import { isDemoMode } from "../services/demo/demoMode";
 import { leaveDemo } from "../services/demo/demoSession";
@@ -22,16 +24,17 @@ export function AppLayout() {
     return (
         <div className="flex min-h-dvh flex-col md:flex-row">
             <Sidebar />
+            <MobileHeader />
 
             <div className="min-w-0 flex-1">
                 <header
-                    className="
-                        flex flex-wrap items-center
+                    className={`
+                        ${isDemoMode() ? "flex" : "hidden md:flex"} items-center
                         justify-between gap-3
                         border-b border-separator/40
-                        bg-glass px-6 py-3
+                        bg-glass px-4 py-3 md:px-6
                         backdrop-blur-xl
-                    "
+                    `}
                 >
                     {isDemoMode() ? (
                         <>
@@ -45,7 +48,7 @@ export function AppLayout() {
                                 </DSTypography>
                             </div>
 
-                            <DSButton size="sm" variant="secondary" onClick={() => leaveDemo()}>
+                            <DSButton size="sm" variant="secondary" className="shrink-0" onClick={() => leaveDemo()}>
                                 Exit demo
                             </DSButton>
                         </>
@@ -80,7 +83,7 @@ export function AppLayout() {
                     )}
                 </header>
 
-                <main className="mx-auto max-w-7xl p-4 md:p-8">
+                <main className="mx-auto max-w-7xl p-4 pb-28 md:p-8">
                     {error && (
                         <p role="alert" className="mb-4 text-danger">
                             {error}
@@ -90,6 +93,8 @@ export function AppLayout() {
                     <Outlet />
                 </main>
             </div>
+
+            <MobileTabBar />
         </div>
     );
 }

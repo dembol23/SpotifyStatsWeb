@@ -1,4 +1,4 @@
-import { DSSegmentedControl } from "../../design-system";
+import { DSSegmentedControl, DSSelect } from "../../design-system";
 import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 import { useState } from "react";
 import { Calendar } from "lucide-react";
@@ -39,7 +39,16 @@ export function AnalyticsPeriodSelector({ bounds, range, period, onChange, loadi
     return (
         <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-                <div className="-m-1 min-w-0 max-w-[calc(100%+0.5rem)] overflow-x-auto">
+                {/* Six segments don't fit on a phone, where the chosen one could be out of sight. */}
+                <div className="sm:hidden">
+                    <DSSelect<PeriodOption>
+                        options={options}
+                        value={editing ? "custom" : selected}
+                        onChange={selectPeriod}
+                        accessibilityLabel="Listening period"
+                    />
+                </div>
+                <div className="-m-1 hidden min-w-0 max-w-[calc(100%+0.5rem)] overflow-x-auto sm:block">
                     <div className="flex w-max p-1">
                         <DSSegmentedControl<PeriodOption>
                             options={options}
@@ -73,7 +82,7 @@ export function AnalyticsPeriodSelector({ bounds, range, period, onChange, loadi
 function PeriodSkeleton() {
     return (
         <div aria-hidden="true" className="flex flex-wrap items-center gap-3">
-            <DSSkeleton className="h-12 w-full sm:w-[34rem]" />
+            <DSSkeleton className="h-11 w-32 sm:h-12 sm:w-[34rem]" />
             <DSSkeleton className="h-5 w-48" />
         </div>
     );
