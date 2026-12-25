@@ -53,6 +53,7 @@ export function OverviewPage() {
         getHistoryOverview(range, service)
             .then(result => {
                 if (active) {
+                    setError(null);
                     setSnapshot({ data: result, range });
                 }
             })

@@ -1,7 +1,9 @@
-import { Outlet } from "react-router";
+import { useEffect } from "react";
+import { Outlet, useLocation } from "react-router";
 
 import { MobileHeader } from "../components/Navigation/MobileHeader";
 import { MobileTabBar } from "../components/Navigation/MobileTabBar";
+import { managementItems, navigationItems } from "../components/Navigation/navigationItems";
 import { Sidebar } from "../components/Sidebar/Sidebar";
 import { isDemoMode } from "../services/demo/demoMode";
 import { leaveDemo } from "../services/demo/demoSession";
@@ -12,7 +14,16 @@ import {
     DSTypography,
 } from "../design-system";
 
+const pages = [...navigationItems, ...managementItems];
+
 export function AppLayout() {
+    const { pathname } = useLocation();
+
+    useEffect(() => {
+        const page = pages.find(({ path }) => path === pathname);
+        document.title = page ? `${page.label} · SpotifyStats` : "SpotifyStats";
+    }, [pathname]);
+
     const {
         isAuthenticated,
         isLoading,

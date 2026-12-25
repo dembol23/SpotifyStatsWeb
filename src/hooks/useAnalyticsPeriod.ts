@@ -10,11 +10,18 @@ interface Loaded {
     bounds: DateRange | null;
 }
 
+// Overview, Statistics and Rankings share the chosen period until the app is reloaded.
+let rememberedPeriod: AnalyticsPeriod = "all";
+
+function rememberPeriod(period: AnalyticsPeriod) {
+    rememberedPeriod = period;
+}
+
 export function useAnalyticsPeriod(selectedService: HistoryServiceFilter = "all") {
     // Kept together, so a date range is never used with the other service's plays.
     const [loaded, setLoaded] = useState<Loaded>();
     const [boundsError, setBoundsError] = useState<string | null>(null);
-    const [selectedPeriod, setPeriod] = useState<AnalyticsPeriod>("all");
+    const [selectedPeriod, setSelectedPeriod] = useState<AnalyticsPeriod>(rememberedPeriod);
 
     useEffect(() => {
         let active = true;
@@ -40,6 +47,11 @@ export function useAnalyticsPeriod(selectedService: HistoryServiceFilter = "all"
 
     const range = useMemo(() => bounds ? resolveDateRange(period, bounds) : bounds,
         [bounds, period]);
+
+    function setPeriod(value: AnalyticsPeriod) {
+        rememberPeriod(value);
+        setSelectedPeriod(value);
+    }
 
     return { bounds, boundsError, period, setPeriod, range, service, services };
 }

@@ -13,6 +13,7 @@ import {
     getTopTracks,
 } from "../../services/spotify/spotifyUserService";
 
+import { describeSpotifyError } from "../../services/spotify/spotifyErrors";
 import type { SpotifyTimeRange } from "../../types/spotify";
 
 import { SpotifyAttribution } from "../../components/SpotifyAttribution/SpotifyAttribution";
@@ -80,9 +81,7 @@ export function SpotifyRankings() {
             .catch(error => {
                 if (active) {
                     setError(
-                        error instanceof Error
-                            ? error.message
-                            : "Failed to load Spotify rankings"
+                        describeSpotifyError(error, "Spotify rankings could not be loaded. Try again.")
                     );
                 }
             });

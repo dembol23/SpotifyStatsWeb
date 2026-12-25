@@ -90,6 +90,7 @@ export function StatisticsPage() {
         ])
             .then(([result, whole]) => {
                 if (active) {
+                    setError(null);
                     setSnapshot({ data: result, range });
 
                     const complete = period === "all" ? result : whole;

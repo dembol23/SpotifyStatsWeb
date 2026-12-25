@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createDemoLibrary } from "../../services/demo/demoLibrary";
 import { isDemoMode } from "../../services/demo/demoMode";
+import { describeSpotifyError } from "../../services/spotify/spotifyErrors";
 import { getSavedTracks } from "../../services/spotify/spotifyUserService";
 import { appendPage } from "./savedTracks";
 import type { SpotifySavedTrack } from "../../types/spotify";
@@ -12,15 +13,6 @@ interface State {
     offset: number | null;
     status: "loading" | "ready" | "error";
     message: string;
-}
-
-function errorMessage(error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (/429|rate limit/i.test(message)) return "Spotify is limiting requests. Please wait before retrying.";
-    if (/401|403|scope|unauthorized|forbidden/i.test(message)) {
-        return "Reconnect Spotify and allow access to your saved music.";
-    }
-    return "Could not load liked songs. Try again or reconnect Spotify to grant library access.";
 }
 
 function createInitialState(): State {
@@ -53,7 +45,7 @@ export function useSavedTracks() {
                 });
             } catch (error) {
                 if (active) setState(previous => ({
-                    ...previous, status: "error", message: errorMessage(error),
+                    ...previous, status: "error", message: describeSpotifyError(error, "Liked songs could not be loaded. Try again."),
                 }));
             }
         }, 0);

@@ -256,38 +256,59 @@ export async function readHistoryPage(
     if (upper <= from) return { days: [], before: null };
 
     const query = search.trim().toLowerCase();
+    const days: HistoryDay[] = [];
+    let count = 0;
+    let next: string | null = null;
+
+    // Returns false when the page is full.
+    function add(item: ListeningHistoryItem): boolean {
+        if (item.msPlayed <= 0 || !isFrom(item, service) || (query &&
+            !item.trackName.toLowerCase().includes(query) &&
+            !item.artistName?.toLowerCase().includes(query) &&
+            !item.albumName?.toLowerCase().includes(query))) return true;
+
+        const date = localDay(new Date(item.playedAt));
+        let day = days.at(-1);
+
+        if (!day || day.date !== date) {
+            if (day && count >= 60) {
+                next = toIndexRange({ from: day.date, to: day.date }).from;
+                return false;
+            }
+            day = { date, totalMs: 0, items: [] };
+            days.push(day);
+        }
+
+        day.items.push(item);
+        day.totalMs += item.msPlayed;
+        count++;
+        return true;
+    }
+
+    // A search can go through every play, which is only fast in memory.
+    if (query) {
+        const { items } = await getLoadedHistory();
+        signal.throwIfAborted();
+
+        for (let index = items.length - 1; index >= 0; index--) {
+            const item = items[index];
+            if (item.playedAt >= upper) continue;
+            if (item.playedAt < from || !add(item)) break;
+        }
+
+        return { days, before: next };
+    }
+
     const db = await getDatabase();
     try {
         signal.throwIfAborted();
         const tx = db.transaction("history", "readonly");
         const index = tx.store.index("by-played-at");
-        const days: HistoryDay[] = [];
-        let count = 0;
-        let next: string | null = null;
 
         async function scan() {
             const keys = IDBKeyRange.bound(from, upper, false, true);
             let cursor = await index.openCursor(keys, "prev");
-            while (cursor && !signal.aborted) {
-                const item = cursor.value;
-                if (item.msPlayed > 0 && isFrom(item, service) && (!query ||
-                    item.trackName.toLowerCase().includes(query) ||
-                    item.artistName?.toLowerCase().includes(query) ||
-                    item.albumName?.toLowerCase().includes(query))) {
-                    const date = localDay(new Date(item.playedAt));
-                    let day: HistoryDay | undefined = days.at(-1);
-                    if (!day || day.date !== date) {
-                        if (day && count >= 60) {
-                            next = toIndexRange({ from: day.date, to: day.date }).from;
-                            break;
-                        }
-                        day = { date, totalMs: 0, items: [] };
-                        days.push(day);
-                    }
-                    day.items.push(item);
-                    day.totalMs += item.msPlayed;
-                    count++;
-                }
+            while (cursor && !signal.aborted && add(cursor.value)) {
                 cursor = await cursor.continue();
             }
         }

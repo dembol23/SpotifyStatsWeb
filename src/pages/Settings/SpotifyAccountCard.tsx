@@ -4,23 +4,10 @@ import { UserRound } from "lucide-react";
 import { DSButton, DSCard, DSTypography } from "../../design-system";
 import { DSSkeleton } from "../../design-system/components/DSSkeleton/DSSkeleton";
 import { useSpotifyAuth } from "../../hooks/useSpotifyAuth";
+import { describeSpotifyError } from "../../services/spotify/spotifyErrors";
 import { getCurrentUser } from "../../services/spotify/spotifyUserService";
 
 import type { SpotifyUser } from "../../types/spotify";
-
-function describeError(error: unknown) {
-    const message = error instanceof Error ? error.message : "";
-
-    if (/rate limit/i.test(message)) {
-        return "Spotify is limiting requests. Wait a moment, then try again.";
-    }
-
-    if (message.includes("403")) {
-        return "Spotify refused access to this account. While the app is in development, only accounts added by its owner can connect.";
-    }
-
-    return "Your Spotify profile could not be loaded. Try again.";
-}
 
 export function SpotifyAccountCard() {
     const { isAuthenticated, isLoading, login, logout } = useSpotifyAuth();
@@ -82,7 +69,9 @@ function SpotifyProfile() {
                 if (active) setUser(value);
             })
             .catch(error => {
-                if (active) setError(describeError(error));
+                if (active) setError(describeSpotifyError(
+                    error, "Your Spotify profile could not be loaded. Try again."
+                ));
             });
 
         return () => {

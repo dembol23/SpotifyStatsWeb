@@ -71,6 +71,7 @@ function ImportedRankings() {
         getHistoryRankings(range, type, service)
             .then(result => {
                 if (active) {
+                    setError(null);
                     setSnapshot({ data: result, range });
                 }
             })
