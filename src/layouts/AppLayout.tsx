@@ -5,6 +5,7 @@ import { MobileHeader } from "../components/Navigation/MobileHeader";
 import { MobileTabBar } from "../components/Navigation/MobileTabBar";
 import { managementItems, navigationItems } from "../components/Navigation/navigationItems";
 import { Sidebar } from "../components/Sidebar/Sidebar";
+import { isSpotifyConfigured } from "../config/spotifyConfig";
 import { isDemoMode } from "../services/demo/demoMode";
 import { leaveDemo } from "../services/demo/demoSession";
 import { useSpotifyAuth } from "../hooks/useSpotifyAuth";
@@ -55,7 +56,7 @@ export function AppLayout() {
                             Exit demo
                         </DSButton>
                     </header>
-                ) : !isAuthenticated && (
+                ) : isSpotifyConfigured && !isAuthenticated && (
                     // Connected accounts are managed in Settings, so there is nothing to show here.
                     <header className={`${headerStyle} hidden justify-end px-6 md:flex`}>
                         <DSTypography variant="footnote" color="secondary">

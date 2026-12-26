@@ -1,3 +1,9 @@
+// Without these two values, everything that needs a Spotify account is hidden.
+export const isSpotifyConfigured = Boolean(
+    import.meta.env.VITE_SPOTIFY_CLIENT_ID &&
+    import.meta.env.VITE_SPOTIFY_REDIRECT_URI
+);
+
 export const spotifyConfig = {
     clientId: import.meta.env.VITE_SPOTIFY_CLIENT_ID,
     redirectUri: import.meta.env.VITE_SPOTIFY_REDIRECT_URI,

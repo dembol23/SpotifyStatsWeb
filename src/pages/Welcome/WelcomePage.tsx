@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router";
 
 import { DSButton, DSTypography } from "../../design-system";
+import { isSpotifyConfigured } from "../../config/spotifyConfig";
 import { createCover } from "../../services/demo/demoArtwork";
 import { demoCatalog } from "../../services/demo/demoCatalog";
 
@@ -17,7 +18,9 @@ const facts = [
     },
     {
         title: "No account needed",
-        details: "Connecting Spotify is optional. It adds your liked songs, top lists and cover art.",
+        details: isSpotifyConfigured
+            ? "Connecting Spotify is optional. It adds your liked songs, top lists and cover art."
+            : "There is nothing to sign up for. Import your files or start with the demo.",
     },
 ];
 

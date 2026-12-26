@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 import { Heart } from "lucide-react";
 import { DSButton, DSCard, DSSearchField, DSSegmentedControl, DSSelect, DSTypography } from "../../design-system";
 import { SpotifyAttribution } from "../../components/SpotifyAttribution/SpotifyAttribution";
 import { SavedTracks } from "../../components/SavedTrack/SavedTrack";
+import { isSpotifyConfigured } from "../../config/spotifyConfig";
 import { isDemoMode } from "../../services/demo/demoMode";
 import { useSpotifyAuth } from "../../hooks/useSpotifyAuth";
 import { useSavedTracks } from "./useSavedTracks";
@@ -23,7 +25,7 @@ export function LibraryPage() {
     return (
         <div className="space-y-6">
             <DSTypography variant="largeTitle" as="h1">Library</DSTypography>
-            {isAuthenticated || isDemoMode() ? <LikedSongs /> : (
+            {isAuthenticated || isDemoMode() ? <LikedSongs /> : !isSpotifyConfigured ? <SpotifyNotAvailable /> : (
                 <DSCard padding="lg">
                     <DSTypography variant="title2" as="h2">Liked Songs</DSTypography>
                     <DSTypography color="secondary" className="mt-2">
@@ -35,6 +37,23 @@ export function LibraryPage() {
                 </DSCard>
             )}
         </div>
+    );
+}
+
+function SpotifyNotAvailable() {
+    const navigate = useNavigate();
+
+    return (
+        <DSCard padding="lg">
+            <DSTypography variant="title2" as="h2">Liked Songs</DSTypography>
+            <DSTypography color="secondary" className="mt-2">
+                Liked songs come from a Spotify account, and this version of the app
+                can’t connect to one. The demo shows what the library looks like.
+            </DSTypography>
+            <DSButton className="mt-4" onClick={() => navigate("/demo")}>
+                Explore the demo
+            </DSButton>
+        </DSCard>
     );
 }
 

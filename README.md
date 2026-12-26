@@ -2,11 +2,13 @@
 
 [![CI](https://github.com/dembol23/SpotifyStatsWeb/actions/workflows/ci.yml/badge.svg)](https://github.com/dembol23/SpotifyStatsWeb/actions/workflows/ci.yml)
 
+**[Open the live demo](https://dembol23.github.io/SpotifyStatsWeb/demo)**, with made-up data and nothing to install.
+
 Turn your Spotify and Apple Music history into rankings, listening habits and a calendar of every day you pressed play. Everything runs in the browser: the history files are parsed, stored and analysed on your device.
 
 ![Overview in the dark theme](docs/screenshots/overview-dark.png)
 
-## Try it in a minute
+## Run it locally
 
 You don't need a Spotify account, your own files or any configuration.
 
@@ -78,6 +80,8 @@ A few decisions worth knowing about:
 3. Open the app at `127.0.0.1`, not `localhost`. The browser treats them as different sites, so signing in would fail.
 
 Spotify limits apps in development to a few accounts that the app's owner adds in the dashboard. The owner also needs Spotify Premium.
+
+Until both values are set, the app hides everything that needs an account. The [published version](https://dembol23.github.io/SpotifyStatsWeb/) runs this way: the demo and the import work, signing in to Spotify doesn't.
 
 ## Commands
 

@@ -33,6 +33,7 @@ import type {
 import type { HistoryServiceFilter } from "../../types/history";
 
 import { SpotifyRankings } from "./SpotifyRankings";
+import { isSpotifyConfigured } from "../../config/spotifyConfig";
 import { isDemoMode } from "../../services/demo/demoMode";
 import { useSpotifyAuth } from "../../hooks/useSpotifyAuth";
 import { useRankingArtwork } from "../../hooks/useRankingArtwork";
@@ -234,7 +235,7 @@ function ImportedRankings() {
                         </RankingLeader>
                     )}
 
-                    {!isAuthenticated && hasTrackIds && (
+                    {isSpotifyConfigured && !isAuthenticated && hasTrackIds && (
                         <div className="flex flex-wrap items-center gap-3">
                             <DSButton
                                 size="sm"
@@ -400,7 +401,7 @@ export function RankingsPage() {
                 Rankings
             </DSTypography>
 
-            {!isDemoMode() && <DSSegmentedControl<RankingSource>
+            {isSpotifyConfigured && !isDemoMode() && <DSSegmentedControl<RankingSource>
                 options={[
                     {
                         value: "imported",

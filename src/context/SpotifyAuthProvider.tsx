@@ -19,6 +19,8 @@ import type {
     SpotifySession,
 } from "../services/spotify/spotifySessionStore";
 
+const callbackPath = `${import.meta.env.BASE_URL}callback`;
+
 async function completeCallback(): Promise<SpotifySession> {
     const params = new URLSearchParams(window.location.search);
     const error = params.get("error");
@@ -27,7 +29,7 @@ async function completeCallback(): Promise<SpotifySession> {
         sessionStorage.removeItem("spotify_auth_state");
         sessionStorage.removeItem("spotify_code_verifier");
 
-        window.history.replaceState({}, "", "/");
+        window.history.replaceState({}, "", import.meta.env.BASE_URL);
 
         throw new Error(error);
     }
@@ -43,7 +45,7 @@ export function SpotifyAuthProvider({
     const [session, setSession] = useState(getSession);
 
     const [isLoading, setIsLoading] = useState(
-        window.location.pathname === "/callback"
+        window.location.pathname === callbackPath
     );
 
     const [error, setError] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function SpotifyAuthProvider({
     useEffect(() => {
         if (
             !callbackPromise.current &&
-            window.location.pathname !== "/callback"
+            window.location.pathname !== callbackPath
         ) {
             return;
         }

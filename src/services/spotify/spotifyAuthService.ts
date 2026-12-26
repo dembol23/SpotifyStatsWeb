@@ -85,7 +85,7 @@ export async function exchangeCode(): Promise<SpotifySession> {
     sessionStorage.removeItem("spotify_code_verifier");
     sessionStorage.removeItem("spotify_auth_state");
 
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", import.meta.env.BASE_URL);
 
     if (!expectedState || state !== expectedState) {
         throw new Error("Invalid authorization state");

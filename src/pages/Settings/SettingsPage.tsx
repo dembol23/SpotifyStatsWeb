@@ -8,6 +8,7 @@ import type { Theme } from "../../design-system";
 
 import { version } from "../../../package.json";
 import { DemoNotice } from "../../components/DemoNotice/DemoNotice";
+import { isSpotifyConfigured } from "../../config/spotifyConfig";
 import { isDemoMode } from "../../services/demo/demoMode";
 import { HistoryDataCard } from "./HistoryDataCard";
 import { SpotifyAccountCard } from "./SpotifyAccountCard";
@@ -21,12 +22,16 @@ const themes = [
 const privacy = [
     {
         name: "Listening history",
-        details: "Stays in this browser. It is never uploaded or synced to other devices. While Spotify is connected, Rankings sends it the IDs of the tracks it needs images for.",
+        details: "Stays in this browser. It is never uploaded or synced to other devices." + (
+            isSpotifyConfigured
+                ? " While Spotify is connected, Rankings sends it the IDs of the tracks it needs images for."
+                : ""
+        ),
     },
-    {
+    ...(isSpotifyConfigured ? [{
         name: "Spotify connection",
         details: "Kept for this tab only. Your browser talks to Spotify directly, and your password never reaches this app.",
-    },
+    }] : []),
     {
         name: "Tracking",
         details: "None. The app has no analytics, ads or server of its own.",
@@ -50,9 +55,11 @@ export function SettingsPage() {
 
             {isDemoMode() ? (
                 <DemoNotice action="Exit demo" leaveTo="/settings">
-                    Leave it to connect Spotify or manage your own listening history.
+                    {isSpotifyConfigured
+                        ? "Leave it to connect Spotify or manage your own listening history."
+                        : "Leave it to manage your own listening history."}
                 </DemoNotice>
-            ) : <SpotifyAccountCard />}
+            ) : isSpotifyConfigured && <SpotifyAccountCard />}
 
             <DSCard
                 padding="lg"

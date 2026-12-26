@@ -10,7 +10,7 @@ export function SpotifyAttribution() {
             className="spotify-attribution"
         >
             <img
-                src="/spotify-full-logo-black.png"
+                src={`${import.meta.env.BASE_URL}spotify-full-logo-black.png`}
                 alt=""
                 width={480}
                 height={131}
@@ -18,7 +18,7 @@ export function SpotifyAttribution() {
             />
 
             <img
-                src="/spotify-full-logo-white.png"
+                src={`${import.meta.env.BASE_URL}spotify-full-logo-white.png`}
                 alt=""
                 width={480}
                 height={131}
